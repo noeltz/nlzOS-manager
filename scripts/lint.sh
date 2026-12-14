@@ -9,7 +9,7 @@ shell_files=(scripts/*.sh lib/nlz/*.sh examples/*/bin/* examples/*/tasks.d/*.sh)
 if [[ -f bin/nlz ]]; then
     shell_files+=(bin/nlz)
 fi
-bats_files=(tests/{unit,integration,terminal,security}/*.bats examples/*/tests/*.bats)
+bats_files=(tests/{unit,integration,terminal,security,install}/*.bats examples/*/tests/*.bats)
 
 status=0
 for file in "${shell_files[@]}"; do

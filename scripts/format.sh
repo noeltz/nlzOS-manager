@@ -20,7 +20,7 @@ if ! command -v shfmt >/dev/null; then
 fi
 
 files=(scripts/*.sh lib/nlz/*.sh examples/*/bin/* examples/*/tasks.d/*.sh)
-files+=(tests/{unit,integration,terminal,security}/*.bats examples/*/tests/*.bats)
+files+=(tests/{unit,integration,terminal,security,install}/*.bats examples/*/tests/*.bats)
 if [[ -f bin/nlz ]]; then
     files+=(bin/nlz)
 fi

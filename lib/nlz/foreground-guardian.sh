@@ -79,6 +79,7 @@ stop_orphaned_session() {
     done
 }
 
+running=() pid='' worker_running=no
 while :; do
     if ((interrupted)); then
         publish foreground.interrupt 130 || exit 70
@@ -88,11 +89,20 @@ while :; do
         stop_orphaned_session || :
         exit 70
     fi
-    active=$(
+    # Never poll with a command substitution here: the subshell it creates is a
+    # real child in this session, and a supervisor that scans /proc while one
+    # exists sees two live members instead of one and treats a finished worker
+    # as an uncertain outcome. Write to a private file instead.
+    {
         jobs -pr
         jobs -ps
-    )
-    [[ $'\n'$active$'\n' == *$'\n'"$worker"$'\n'* ]] || break
+    } >"$NLZ_FOREGROUND_RUN/foreground.active" || :
+    mapfile -t running <"$NLZ_FOREGROUND_RUN/foreground.active" || :
+    worker_running=no
+    for pid in "${running[@]}"; do
+        [[ $pid == "$worker" ]] && worker_running=yes
+    done
+    [[ $worker_running == yes ]] || break
     sleep 0.05 || :
 done
 status=0

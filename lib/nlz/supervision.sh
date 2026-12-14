@@ -156,7 +156,8 @@ _nlz_supervision_emergency() {
 # shellcheck disable=SC2034
 _nlz_supervise() {
     local leader=$1 timeout_seconds=$2 grace_seconds=$3 child=${4:-$1} foreground=${5:-}
-    local now deadline grace_deadline=0 kill_deadline=0 unverified_deadline=0 foreground_status='' foreground_released=no
+    local now deadline grace_deadline=0 kill_deadline=0 unverified_deadline=0 settle_deadline=0
+    local foreground_status='' foreground_released=no
     local reason='' unreliable=no scan_ok term_attempted=no foreground_problem=no _nlz_supervision_group_termed=no
     local -A _nlz_supervision_known=() _nlz_supervision_live=() _nlz_supervision_termed=()
     worker_exit='' stop_reason=uncertain
@@ -191,13 +192,24 @@ _nlz_supervise() {
             signal=130
         fi
         if [[ -z $reason && -n $foreground && $foreground_released == no && -e $foreground/foreground.done ]]; then
-            IFS= read -r foreground_status <"$foreground/foreground.done" || foreground_problem=yes
-            if [[ ! $foreground_status =~ ^([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])$ ]]; then
-                foreground_problem=yes
-            elif [[ $scan_ok == yes && $_nlz_supervision_unverified == no && ${#_nlz_supervision_live[@]} == 1 && ${_nlz_supervision_live[$leader]:-} == "$_nlz_supervision_start" && -z ${signal:-} ]]; then
-                if : >"$foreground/foreground.release"; then foreground_released=yes; else foreground_problem=yes; fi
-            else
-                foreground_problem=yes
+            if [[ -z $foreground_status ]]; then
+                IFS= read -r foreground_status <"$foreground/foreground.done" || foreground_problem=yes
+                if [[ ! $foreground_status =~ ^([0-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5])$ ]]; then
+                    foreground_problem=yes
+                else
+                    # The worker has finished, but a helper it forked may still
+                    # be exiting. Give the session one grace period to settle
+                    # before declaring leftovers, instead of killing a task
+                    # that already succeeded.
+                    settle_deadline=$((now + (grace_seconds + 1) * 1000))
+                fi
+            fi
+            if [[ $foreground_problem == no ]]; then
+                if [[ $scan_ok == yes && $_nlz_supervision_unverified == no && ${#_nlz_supervision_live[@]} == 1 && ${_nlz_supervision_live[$leader]:-} == "$_nlz_supervision_start" && -z ${signal:-} ]]; then
+                    if : >"$foreground/foreground.release"; then foreground_released=yes; else foreground_problem=yes; fi
+                elif ((now >= settle_deadline)); then
+                    foreground_problem=yes
+                fi
             fi
         fi
         if [[ -z $reason ]]; then

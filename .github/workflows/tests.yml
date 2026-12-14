@@ -7,7 +7,12 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-24.04
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -15,6 +20,46 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bats bats-support bats-assert jq
+          sudo apt-get install -y --no-install-recommends bats jq
       - name: Run Bats suites
         run: ./scripts/test.sh
+
+  distributions:
+    name: Tests (${{ matrix.image }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:12
+            prepare: apt-get update && apt-get install -y --no-install-recommends git bats jq ca-certificates
+          - image: fedora:latest
+            prepare: dnf install -y git bats jq
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    steps:
+      - name: Install git and test dependencies
+        run: ${{ matrix.prepare }}
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run Bats suites
+        run: ./scripts/test.sh
+
+  archives:
+    name: Release archive
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends jq
+      - name: Build, verify and install the archive
+        run: |
+          ./scripts/release.sh --output "$RUNNER_TEMP/dist"
+          ./scripts/release.sh --check "$RUNNER_TEMP/dist/nlz-cli-v$(<VERSION).tar.gz"
+          tar -xzf "$RUNNER_TEMP/dist/nlz-cli-v$(<VERSION).tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/nlz-cli-v$(<VERSION)/scripts/install.sh" --prefix "$RUNNER_TEMP/prefix"
+          "$RUNNER_TEMP/prefix/bin/nlz" --version

@@ -1,8 +1,8 @@
 # Architecture
 
-[`PLAN.md`](../PLAN.md) is the authoritative specification. The repository is implementing it in milestone order. The current slice covers tooling, bootstrap, configuration, plugin discovery, worker lifecycle, terminal primitives, foreground interaction, the interactive dashboard, progress rendering and the inspection surface (M0–M9).
+[`PLAN.md`](../PLAN.md) is the authoritative specification. The repository is implementing it in milestone order. The current slice covers tooling, bootstrap, configuration, plugin discovery, worker lifecycle, terminal primitives, foreground interaction, the interactive dashboard, progress rendering, the inspection surface and distribution (M0–M10).
 
-- `bin/nlz` checks Bash, enables strict mode, sets `umask 077`, and resolves its real location. It loads only the bootstrap adjacent to the checkout; it does not search for code under XDG directories.
+- `bin/nlz` checks Bash, enables strict mode, sets `umask 077`, and resolves its real location. It resolves the framework from exactly two layouts — a checkout (`lib/nlz/bootstrap.sh` beside `bin/`) or an installation (`share/nlz-cli/lib/nlz/bootstrap.sh` beside `bin/`) — and exits 70 when neither exists. It does not search for code or accept an override.
 - `lib/nlz/bootstrap.sh` loads the framework modules from a fixed list and checks the Linux platform before routing. `_NLZ_ROOT` is owned by the entrypoint; other bootstrap constants are declared in `lib/nlz/constants.sh`. Modules don't run workflows when sourced.
 - `lib/nlz/cli.sh` routes commands without loading application configuration for help. The manifest supplies the application ID; paths, configuration, and the plugin registry use that ID. `doctor` checks these without creating state.
 - `lib/nlz/registry.sh` inspects metadata and Bash syntax without sourcing plugins. The run command uses the selected registry entry, not an arbitrary path passed by the CLI.
@@ -11,6 +11,7 @@
 - `lib/nlz/scaffold.sh` renders `templates/` into new applications and tasks and validates an application without sourcing any task code; see `docs/scaffolding.md`. `lib/nlz/completion.sh` renders a standalone Bash completion script that calls the public commands only.
 - The runner keeps raw streams separate, combines them after the worker exits, and persists the result independently of display. JSON mode emits a single result object for a prepared run. Plain display strips control bytes without changing the saved streams.
 - The developer tooling is separate from runtime. `make check` runs only the implemented quality gates and suites; later milestones add process, terminal, security and installation tests as those features land.
+- `scripts/install.sh`, `scripts/uninstall.sh` and `scripts/release.sh` are distribution tooling outside the runtime framework. They share `scripts/install-lib.sh`. Installation stages a new tree inside the target prefix, swaps it in by rename, verifies the installed version and only then drops the backup, so a failure restores the previous tree. The manifest in `<prefix>/share/nlz-cli/install-manifest.json` is the single record of what the installer owns: the uninstaller validates every relative path before removing anything, keeps modified or symlinked files, and never removes user state. See `docs/installation.md` and `docs/release.md`.
 
 ## Product decisions
 

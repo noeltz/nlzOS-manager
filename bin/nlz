@@ -19,14 +19,27 @@ if ! _NLZ_ENTRYPOINT=$(readlink -e -- "${BASH_SOURCE[0]}"); then
     exit 74
 fi
 
-# Bootstrap owns the checkout location and does not search for code in user data.
-_NLZ_LAUNCH_ROOT=${_NLZ_ENTRYPOINT%/bin/nlz}
-readonly _NLZ_LAUNCH_ROOT
+# Two deterministic framework locations are supported: a development checkout
+# (bin/ and lib/ siblings) and an installed tree (bin/ beside share/nlz-cli/).
+# Nothing else is searched, and user data is never a code source.
+_NLZ_LAUNCH_PREFIX=${_NLZ_ENTRYPOINT%/bin/nlz}
+readonly _NLZ_LAUNCH_PREFIX
+
+if [[ -f $_NLZ_LAUNCH_PREFIX/lib/nlz/bootstrap.sh ]]; then
+    _NLZ_FRAMEWORK_ROOT=$_NLZ_LAUNCH_PREFIX
+elif [[ -f $_NLZ_LAUNCH_PREFIX/share/nlz-cli/lib/nlz/bootstrap.sh ]]; then
+    _NLZ_FRAMEWORK_ROOT=$_NLZ_LAUNCH_PREFIX/share/nlz-cli
+else
+    printf 'nlz: cannot locate the framework beside %q (expected lib/nlz/bootstrap.sh or share/nlz-cli/lib/nlz/bootstrap.sh).\n' \
+        "$_NLZ_LAUNCH_PREFIX" >&2
+    exit 70
+fi
+readonly _NLZ_FRAMEWORK_ROOT
 
 # shellcheck source=../lib/nlz/bootstrap.sh
-if ! source -- "$_NLZ_LAUNCH_ROOT/lib/nlz/bootstrap.sh"; then
-    printf 'nlz: cannot load framework bootstrap from %q.\n' "$_NLZ_LAUNCH_ROOT" >&2
+if ! source -- "$_NLZ_FRAMEWORK_ROOT/lib/nlz/bootstrap.sh"; then
+    printf 'nlz: cannot load framework bootstrap from %q.\n' "$_NLZ_FRAMEWORK_ROOT" >&2
     exit 70
 fi
 
-nlz_main --application "$_NLZ_LAUNCH_ROOT/application.json" "$@"
+nlz_main --application "$_NLZ_FRAMEWORK_ROOT/application.json" "$@"

@@ -2,9 +2,25 @@
 
 `nlz` is the command-line manager being built for nlzOS on openSUSE Tumbleweed and Slowroll. The underlying framework is Linux-only and written in Bash. Manager tasks will use the same runner whether selected from the menu or invoked directly.
 
+## Install
+
+```bash
+./scripts/install.sh --user          # ~/.local/bin/nlz
+sudo ./scripts/install.sh --system   # /usr/local/bin/nlz
+./scripts/install.sh --prefix /opt/nlz
+```
+
+The installer stages the new tree inside the target prefix, swaps it in, verifies
+`bin/nlz --version` and keeps the previous tree until that check passes. It
+records an [installation manifest](docs/installation.md) so reinstalling upgrades
+in place and `scripts/uninstall.sh` removes only framework files, preserving your
+configuration, applications, plugins, logs and history. See
+[installation](docs/installation.md) for scopes, layouts and exit codes, and
+[compatibility](docs/compatibility.md) for the tested platforms.
+
 ## Task runner preview
 
-From this checkout:
+From this checkout (or an installation):
 
 ```bash
 ./bin/nlz --help
@@ -23,7 +39,7 @@ Running `nlz` without arguments shows help for now. `doctor` checks dependency v
 
 The registry [discovers and validates plugins](docs/plugin-development.md) without executing them. `run` starts a selected task in a separate worker and writes private logs and a result under `${XDG_STATE_HOME:-$HOME/.local/state}/nlz/runs`. Confirmation depends on task risk. Supported tasks can plan changes with `--dry-run`, and `--timeout SECONDS` bounds worker execution. A checkout has no bundled management tasks yet; `example.task` must be installed locally before running the example. Run `nlz` or `nlz dashboard` on a suitable terminal with Gum and fzf to browse, inspect, and run trusted tasks; without them, bare `nlz` lists tasks and shows usage guidance. Foreground tasks require a controlling terminal and util-linux `script`. Finished runs stay inspectable: [history and logs](docs/history.md) read the private run records, and retention prunes old runs after each run. New applications and tasks are generated with `nlz init`, `nlz task new` and checked with `nlz validate` ([scaffolding](docs/scaffolding.md)); `nlz completion bash` prints shell completion. `nlz update` is not implemented yet. `make bench` measures startup and registry discovery against the targets in [the performance notes](docs/performance.md). See [the architecture notes](docs/architecture.md) for what needs to happen before remote installer execution is supported.
 
-See [development setup](DEVELOPMENT.md) for `make check`.
+See [development setup](DEVELOPMENT.md) for `make check`, and [release](docs/release.md) for building and verifying a distributable archive.
 
 ## Reference applications
 
