@@ -131,15 +131,20 @@ uninstall_nlz() {
     [[ $status == 0 ]]
 }
 
-@test 'user plugins and configuration survive an uninstall' {
-    mkdir -p -- "$XDG_DATA_HOME/nlz/tasks.d" "$XDG_CONFIG_HOME/nlz"
+@test 'user plugins, configuration and run history survive an uninstall' {
+    mkdir -p -- "$XDG_DATA_HOME/nlz/tasks.d" "$XDG_CONFIG_HOME/nlz" \
+        "$XDG_STATE_HOME/nlz/runs/20200101T000000Z-deadbeef"
     printf '# my task\n' >"$XDG_DATA_HOME/nlz/tasks.d/mine.sh"
     printf '{"logging": {"retention_days": 7}}\n' >"$XDG_CONFIG_HOME/nlz/config.json"
+    printf '%s\n' '{"schema_version":1,"run_id":"20200101T000000Z-deadbeef","status":"success"}' \
+        >"$XDG_STATE_HOME/nlz/runs/20200101T000000Z-deadbeef/result.json"
 
     run uninstall_nlz --prefix "$prefix"
     [[ $status == 0 ]]
     [[ -f $XDG_DATA_HOME/nlz/tasks.d/mine.sh ]]
     [[ -f $XDG_CONFIG_HOME/nlz/config.json ]]
+    # Removing the framework must not destroy the record of what it did.
+    [[ -f $XDG_STATE_HOME/nlz/runs/20200101T000000Z-deadbeef/result.json ]]
 }
 
 @test 'purge without a terminal is refused unless --yes is given' {

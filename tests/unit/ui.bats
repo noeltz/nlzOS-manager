@@ -86,6 +86,19 @@ setup() {
     [[ $status == 0 && $output == $'23\n51' ]]
 }
 
+@test 'responsive bands follow the four plan breakpoints' {
+    local width band expected
+    for pair in 12:plain 39:plain 40:compact 79:compact 80:standard 119:standard \
+        120:wide 240:wide; do
+        width=${pair%%:*} expected=${pair##*:}
+        band=$(_nlz_ui_band_of "$width")
+        [[ $band == "$expected" ]] || fail "width $width gave '$band', expected '$expected'"
+    done
+    # A missing or nonsense width must not invent a band of its own.
+    [[ $(_nlz_ui_band_of '') == standard ]]
+    [[ $(_nlz_ui_band_of 'wide') == standard ]]
+}
+
 @test 'semantic renderer measures and styles the actual terminal' {
     command -v script >/dev/null || skip 'util-linux script is required'
     export NLZ_TEST_UI="$_NLZ_ROOT/lib/nlz/ui.sh"

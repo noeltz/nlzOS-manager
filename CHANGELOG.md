@@ -6,6 +6,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Versions before 1.0.0 were development milestones of the plan in `PLAN.md`.
 
+## [1.1.1] - 2026-12-14
+
+Remediation of an independent four-part acceptance review of the 1.1.0 tree.
+Every fixed item has a regression test; the accepted limitations are recorded
+in `docs/plugin-development.md` and `docs/troubleshooting.md`.
+
+### Fixed
+
+- `nlz logs` and the live log view neutralise terminal escape sequences, C1
+  controls, bidi overrides and invalid UTF-8 written by task output. Escapes are
+  stripped, not interpreted, so a hostile task cannot repaint the terminal or
+  make the displayed log disagree with the stored one.
+- `nlz run` reports a missing or unusable `jq` as a dependency failure (69)
+  before a run record exists, instead of surfacing it later as a configuration
+  error (65).
+- An interrupted run is never recorded as successful. A signal that arrives
+  while the worker is exiting now records `cancelled` with the signal status and
+  a message that says the task had already finished.
+- Detached tasks that require sudo refuse a terminal-scoped credential (77)
+  with an actionable message, because a `timestamp_type=tty` password is
+  invisible to a session without a terminal.
+- `nlz tasks` reports how many plugin diagnostics are hidden and points at
+  `nlz doctor` instead of silently dropping them.
+- The dashboard preview breakpoint uses the same responsive bands as the rest of
+  the interface.
+- The live progress view ignores stale snapshots, so it cannot move backwards.
+- A task header cannot declare more than 16 `REQUIRES` names, which bounds
+  discovery-time dependency probes.
+- Installing or upgrading the framework leaves user applications untouched;
+  uninstalling keeps run history as documented. Both are now tested.
+
+### Documentation
+
+- `docs/plugin-development.md` documents the public task API: output, results,
+  commands, progress, interaction, and the status codes each failure uses.
+- New `docs/troubleshooting.md` maps the messages the framework emits to their
+  cause and remedy.
+- CI runs the test suite in an openSUSE Tumbleweed container, the platform the
+  framework targets.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

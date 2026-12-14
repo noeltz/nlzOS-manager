@@ -155,8 +155,12 @@ _nlz_dashboard_browse() {
         printf -v preview '%q' "$snapshot"
         preview="/bin/bash $helper $preview {1}"
         _nlz_terminal_probe
-        width=$_NLZ_TERMINAL_WIDTH
-        if ((width < 80)); then width=down:50%; else width=right:50%; fi
+        # PLAN section 20.5: previews sit below the list in the plain and compact
+        # bands and beside it from the standard band up.
+        case $(_nlz_ui_band_of "$_NLZ_TERMINAL_WIDTH") in
+            plain | compact) width=down:50% ;;
+            *) width=right:50% ;;
+        esac
         printf '%s\n' "$rows" >"$temp/rows" || {
             rm -rf -- "$temp"
             return 74

@@ -219,10 +219,10 @@ _nlz_logs_show() {
     if ((limit_bytes > 0)); then
         command tail -c "$limit_bytes" -- "$root/$run_id/$file" 2>/dev/null \
             | command tail -n "$count" \
-            | LC_ALL=C command tr -d '\000-\010\013-\037\177'
+            | _nlz_ui_sanitize_stream
         return 0
     fi
-    LC_ALL=C command tr -d '\000-\010\013-\037\177' <"$root/$run_id/$file" || return "$_NLZ_EXIT_IO"
+    _nlz_ui_sanitize_stream <"$root/$run_id/$file" || return "$_NLZ_EXIT_IO"
 }
 
 # Remove finalized runs beyond the retention policy. Active runs have no

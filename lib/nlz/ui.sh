@@ -114,6 +114,21 @@ _nlz_ui_text() {
     printf '%s' "$value"
 }
 
+# Sanitise a byte stream for display: drop C0 controls except newline and tab,
+# drop malformed UTF-8, then drop the UTF-8 encodings of C1 controls and bidi
+# overrides. The persistent log path and the live preview must agree: a hostile
+# task can write any byte, and a terminal acts on escapes it receives.
+_nlz_ui_sanitize_stream() {
+    # LC_ALL must be exported to the children: a bare `local LC_ALL=C` would
+    # only affect the shell, and sed rejects \xHH ranges in a UTF-8 locale.
+    LC_ALL=C command tr -d '\000-\010\013-\037\177' \
+        | { command iconv -c -f UTF-8 -t UTF-8 2>/dev/null || command cat; } \
+        | LC_ALL=C command sed -e 's/\xC2[\x80-\x9F]//g' \
+            -e 's/\xE2\x80[\x8E\x8F\xA8-\xAE]//g' \
+            -e 's/\xE2\x81[\xA6-\xA9]//g' \
+            -e 's/\xD8\x9C//g'
+}
+
 _nlz_ui_width() {
     local width=${COLUMNS:-} measured fd
     if [[ -t $1 ]] && exec {fd}<&"$1"; then
@@ -125,6 +140,29 @@ _nlz_ui_width() {
     fi
     [[ $width =~ ^[1-9][0-9]{0,3}$ ]] || width=80
     printf '%s\n' "$width"
+}
+
+# PLAN section 20.5: one band per layout, so callers never invent their own
+# breakpoints. The band of a width is pure; the band of a terminal follows the
+# same descriptor convention as _nlz_ui_width.
+_nlz_ui_band_of() {
+    local width=${1:-80}
+    [[ $width =~ ^[0-9]{1,4}$ ]] || width=80
+    if ((width < 40)); then
+        printf 'plain\n'
+    elif ((width < 80)); then
+        printf 'compact\n'
+    elif ((width < 120)); then
+        printf 'standard\n'
+    else
+        printf 'wide\n'
+    fi
+}
+
+_nlz_ui_band() {
+    local width
+    { width=$(_nlz_ui_width "${1:-3}"); } 3>&1
+    _nlz_ui_band_of "$width"
 }
 
 _nlz_ui_clip() {
@@ -214,10 +252,10 @@ nlz_ui_table() {
 
 # Determinate, single-frame progress. Redraw policies belong to the caller.
 nlz_ui_progress() {
-    local percent=${1:-} full empty bar='' i width
+    local percent=${1:-} full empty bar='' i band
     [[ $percent =~ ^(0|[1-9][0-9]?|100)$ ]] || return "$_NLZ_EXIT_USAGE"
-    { width=$(_nlz_ui_width 3); } 3>&1
-    if ((width >= 40)) && [[ -t 1 ]] && ! _nlz_ui_plain; then
+    { band=$(_nlz_ui_band 3); } 3>&1
+    if [[ $band != plain ]] && [[ -t 1 ]] && ! _nlz_ui_plain; then
         {
             full=$(_nlz_ui_symbol progress_full 3 '#')
             empty=$(_nlz_ui_symbol progress_empty 3 '-')
@@ -233,9 +271,9 @@ nlz_ui_progress() {
 _nlz_ui_prompt_available() { _nlz_interactive_available 2; }
 
 _nlz_ui_gum_available() {
-    local width
-    width=$(_nlz_ui_width 2)
-    ((width >= 40)) && _nlz_ui_unicode 2 && _nlz_ui_color_level 2 >/dev/null \
+    local band
+    band=$(_nlz_ui_band 2)
+    [[ $band != plain ]] && _nlz_ui_unicode 2 && _nlz_ui_color_level 2 >/dev/null \
         && _nlz_dependency_report Gum gum --version 'gum version' 0 14 5 >/dev/null
 }
 

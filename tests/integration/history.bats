@@ -136,6 +136,19 @@ fake_run() {
     [[ $status == 2 ]]
 }
 
+@test 'logs neutralise C1, bidi and malformed bytes a hostile task writes' {
+    fake_run 20200101T000000Z-c0ffee00
+    printf 'plain \033[31mred\302\233c1\342\200\256bidi\377bad end\n' \
+        >"$runs/20200101T000000Z-c0ffee00/stdout.log"
+    chmod 600 "$runs/20200101T000000Z-c0ffee00/stdout.log"
+    run --separate-stderr run_app logs 20200101T000000Z-c0ffee00 --stream stdout
+    [[ $status == 0 && -z $stderr ]]
+    [[ $output == *'plain [31mredc1bidibad end'* ]]
+    for byte in $'\033' $'\302\233' $'\342\200\256' $'\377'; do
+        [[ $output != *"$byte"* ]] || fail "unsanitised byte survived: $byte"
+    done
+}
+
 @test 'logs refuse unknown runs, foreign runs and traversal' {
     run --separate-stderr run_app logs 20200101T000000Z-deadbeef
     [[ $status == 66 ]]

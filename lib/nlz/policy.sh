@@ -67,15 +67,26 @@ _nlz_run_policy() {
 
 # Called only after approval. stdout remains reserved for the CLI result.
 _nlz_sudo_preflight() {
-    local interactive=$1
+    local interactive=$1 detached=${2:-1}
     if ! type -P sudo >/dev/null; then
         _nlz_error "$_NLZ_EXIT_UNAVAILABLE" 'this task requires sudo.'
         return "$?"
     fi
     if [[ $interactive == 1 ]]; then
-        command sudo -v >&2 && return 0
-    else
-        command sudo -n -v </dev/null >&2 && return 0
+        command sudo -v >&2 || {
+            _nlz_error "$_NLZ_EXIT_PERMISSION" 'sudo authentication was unavailable or denied.'
+            return "$?"
+        }
+        # sudo commonly caches per terminal (timestamp_type=tty). The task runs in
+        # a detached session with no terminal, where such a timestamp is invisible,
+        # so a successful prompt here would still make every task_sudo call fail.
+        # Probe a detached session rather than starting a keepalive process.
+        if [[ $detached == 0 ]]; then return 0; fi
+        if command setsid -w -- sudo -n -v </dev/null >/dev/null 2>&1; then return 0; fi
+        _nlz_error "$_NLZ_EXIT_PERMISSION" \
+            'sudo cached credentials for this terminal only; a detached task cannot use them. Set timestamp_type=global or run the task in the foreground.'
+        return "$?"
     fi
+    command sudo -n -v </dev/null >&2 && return 0
     _nlz_error "$_NLZ_EXIT_PERMISSION" 'sudo authentication was unavailable or denied.'
 }

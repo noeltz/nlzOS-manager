@@ -34,6 +34,9 @@ jobs:
             prepare: apt-get update && apt-get install -y --no-install-recommends git bats jq ca-certificates
           - image: fedora:latest
             prepare: dnf install -y git bats jq
+          # The framework targets openSUSE; Tumbleweed is the primary platform.
+          - image: opensuse/tumbleweed:latest
+            prepare: zypper --non-interactive install --no-recommends git bats jq coreutils findutils
     runs-on: ubuntu-24.04
     container: ${{ matrix.image }}
     steps:

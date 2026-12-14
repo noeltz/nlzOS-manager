@@ -115,6 +115,8 @@ _nlz_run_inner() {
 
     IFS= read -r _NLZ_VERSION <"$_NLZ_ROOT/VERSION" || return "$_NLZ_EXIT_IO"
     [[ $_NLZ_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return "$_NLZ_EXIT_IO"
+    # Name a missing or unusable jq instead of failing later as a config error.
+    _nlz_require_jq || return "$?"
     mode=plain
     [[ ${_NLZ_FLAGS[json]:-} != 1 ]] || mode=json
     log_level=$(jq -er '.logging.level' <<<"$_NLZ_CONFIG") || return "$_NLZ_EXIT_CONFIG"
@@ -151,7 +153,8 @@ _nlz_run_inner() {
     fi
 
     if [[ $dry_run == 0 ]] && jq -e '.sudo' <<<"$task" >/dev/null; then
-        _nlz_sudo_preflight "$interactive" || return "${signal:-$?}"
+        # A foreground task keeps the terminal where sudo cached its timestamp.
+        _nlz_sudo_preflight "$interactive" "$((1 - foreground))" || return "${signal:-$?}"
         sudo_allowed=1
     fi
     [[ -z $signal ]] || return "$signal"
@@ -234,6 +237,12 @@ _nlz_run_inner() {
             stop_reason=uncertain
         fi
     fi
+    # A signal that arrives while the worker is finishing still means the
+    # operator asked to stop, so a successful exit must not hide it. The run
+    # may have completed, but it is recorded as cancelled, never as success.
+    if [[ -z $stop_reason && -n ${signal:-} ]]; then
+        stop_reason=signal
+    fi
     if [[ $stop_reason == timeout || $stop_reason == signal ]] && [[ -e $_NLZ_RUN_DIR/privilege.request ]]; then
         stop_reason=uncertain
     fi
@@ -241,7 +250,14 @@ _nlz_run_inner() {
         timeout) status=timed_out code=124 message='Task timed out; managed processes stopped.' ;;
         signal)
             if [[ $_NLZ_RUN_PREVIOUS == running ]]; then _nlz_run_state cancelling || return "$?"; fi
-            status=cancelled code=$signal message='Task cancelled; managed processes stopped.'
+            status=cancelled code=$signal
+            if [[ $exit_origin == task && $task_exit == 0 ]]; then
+                # The signal landed as the worker was already exiting; nothing
+                # was stopped, so do not claim a kill that never happened.
+                message='Task cancelled while it was finishing; it had already exited successfully.'
+            else
+                message='Task cancelled; managed processes stopped.'
+            fi
             ;;
         uncertain)
             # Keep runtime data when a surviving process may still be using it.

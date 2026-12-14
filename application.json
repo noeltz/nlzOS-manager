@@ -2,7 +2,7 @@
   "schema_version": 1,
   "id": "nlz",
   "name": "nlzOS Manager",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Manage an nlzOS system.",
   "framework_api": 1,
   "tasks_directory": "tasks.d",

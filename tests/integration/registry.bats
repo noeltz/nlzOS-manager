@@ -75,6 +75,11 @@ make_task() {
     run --separate-stderr run_app tasks --json
     [[ $status == 0 && -z $stderr ]]
     jq -e '.tasks == []' <<<"$output"
+    # Skipped plugins never appear in the listing, so the text form must point at
+    # the command that explains them.
+    run --separate-stderr run_app tasks
+    [[ $status == 0 && -z $stderr ]]
+    [[ $output == *'5 plugin diagnostics hidden; run nlz doctor for details.'* ]]
     run --separate-stderr run_app doctor --json
     [[ $status == 64 && -z $stderr ]]
     jq -e '.plugin_registry.diagnostics | map(.detail) == ["invalid or unsupported plugin metadata", "invalid Bash syntax or task hook", "unsafe plugin file", "invalid Bash syntax or task hook", "unsafe plugin file"]' <<<"$output"

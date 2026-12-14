@@ -101,6 +101,21 @@ write_task() {
     [[ $status == 64 ]]
 }
 
+@test 'REQUIRES is bounded so discovery cannot spawn unbounded probes' {
+    local many=''
+    local i
+    for i in {1..16}; do many+="cmd$i "; done
+    write_task "# REQUIRES: $many"
+    run _nlz_metadata_parse "$task"
+    [[ $status == 0 ]]
+    jq -e '(.requires | length) == 16' <<<"$output"
+    many+="cmd17 "
+    write_task "# REQUIRES: $many"
+    run _nlz_metadata_parse "$task"
+    [[ $status == 64 ]]
+    [[ -z $output ]]
+}
+
 @test 'metadata fields, markers, IDs and task declarations stay case-sensitive' {
     shopt -s nocasematch
     run _nlz_task_id_valid Demo.example

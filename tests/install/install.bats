@@ -122,6 +122,22 @@ nlz_install_read_version() {
     [[ -z $(find "$prefix" -maxdepth 1 -name '.nlz-cli-*' -print -quit) ]]
 }
 
+@test 'installing and upgrading leave an installed user application untouched' {
+    # A user application is data outside the framework prefix, with the same
+    # shape as the bundled example, and the installer must not touch it.
+    local app="$XDG_DATA_HOME/demo-app"
+    mkdir -p -- "$app/tasks.d" "$app/bin"
+    printf 'user task body\n' >"$app/tasks.d/demo.sh"
+    printf 'user launcher\n' >"$app/bin/demo"
+    run install_nlz --prefix "$prefix"
+    [[ $status == 0 ]]
+    run install_nlz --prefix "$prefix"
+    [[ $status == 0 ]]
+    [[ $(<"$app/tasks.d/demo.sh") == 'user task body' ]]
+    [[ $(<"$app/bin/demo") == 'user launcher' ]]
+    [[ $(find "$app" -type f | wc -l) -eq 2 ]]
+}
+
 @test 'a changed payload file is repaired from the source tree' {
     run install_nlz --prefix "$prefix"
     [[ $status == 0 ]]

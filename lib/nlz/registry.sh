@@ -165,6 +165,13 @@ _nlz_registry_list() {
             else .tasks[] | "\(.id)  \(.title)" +
                 (if .available then "" else " [unavailable: \(.unavailable_reasons | join("; "))]" end)
             end' <<<"$_NLZ_REGISTRY"
+        # Skipped plugins are invisible in the listing; point at the command that
+        # explains them instead of dropping the diagnostic silently.
+        local diagnostics
+        diagnostics=$(jq -er '.diagnostics | length' <<<"$_NLZ_REGISTRY") || return "$?"
+        if ((diagnostics > 0)); then
+            printf '\n%d plugin diagnostics hidden; run nlz doctor for details.\n' "$diagnostics"
+        fi
     fi
 }
 

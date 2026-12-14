@@ -3389,6 +3389,26 @@ Each milestone was closed only after its work packages passed the section 34 gat
 
 Verification is reproducible: `make check` from the repository root, `make bench` for the performance targets, and `scripts/release.sh` followed by `scripts/release.sh --check` for the archive.
 
+### Post-release acceptance review
+
+1.1.0 was audited against sections 17, 18, 19, 20 and 27 by four independent
+reviewers. The 1.1.1 release fixes the findings that were defects: terminal
+output is sanitised before display, a missing `jq` fails as a dependency, a run
+interrupted while its worker exits is never recorded as success, detached
+privileged tasks refuse terminal-scoped sudo credentials, hidden plugin
+diagnostics are reported, the dashboard preview uses the shared responsive
+bands, stale progress snapshots are ignored, `REQUIRES` is bounded at 16 names,
+and install, upgrade and uninstall keep user state. Every fix has a regression
+test.
+
+Three findings are accepted as documented behaviour rather than changed:
+
+| Finding | Why it stays |
+| ------- | ------------ |
+| Hook detection is textual, so a `run_task` that exists only inside a heredoc passes static validation and fails when the worker loads the task | Proving the presence of a callable function requires sourcing the plugin, which the trust model forbids outside the worker. The worker refuses the task with a clear error before any hook runs, and `docs/plugin-development.md` states the limit. |
+| Run records carry no content digest, so a same-user process could rewrite a finished result | The framework is not a sandbox for the installing user's own processes; a digest they can rewrite proves nothing. Integrity against *other* users is covered by private modes and the trust walk. |
+| Task logs are stored verbatim, without secret redaction | The stored log *is* the evidence of what ran; redacting it would make the record disagree with reality while still missing most secrets. `docs/plugin-development.md` tells task authors never to log secrets, and `docs/history.md` states logs are raw. |
+
 # **33. Project risk register**
 
 | Risk                               | Impact | Mitigation                                       |

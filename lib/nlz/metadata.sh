@@ -105,14 +105,18 @@ _nlz_metadata_parse() (
     [[ ${fields[ORDER]-100} =~ $order_pattern ]] || return 64
     order=$((10#${BASH_REMATCH[1]}))
 
-    local json='' quoted requires_json='' tags_json='' word
+    local json='' quoted requires_json='' tags_json='' word requires_count=0
     # Assemble the object without a process per task. Validation matches the jq
     # program this replaced: lengths count code points, REQUIRES words must be
     # command names, and every string stays JSON-escaped.
     _nlz_text_within "${fields[TITLE]}" 100 || return 64
     _nlz_text_within "${fields[DESC]}" 500 || return 64
+    # Bound the list: every word costs a `command -v` on every registry load, and
+    # the preview joins every missing one into a single line.
+    requires_count=0
     for word in ${fields[REQUIRES]-}; do
         [[ $word =~ ^[A-Za-z0-9_][A-Za-z0-9_.+-]*$ ]] || return 64
+        ((++requires_count <= 16)) || return 64
         _nlz_json_quote "$word" quoted || return 70
         requires_json+=${requires_json:+,}$quoted
     done

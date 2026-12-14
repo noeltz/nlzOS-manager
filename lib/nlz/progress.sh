@@ -25,7 +25,7 @@ _nlz_live_begin() {
 }
 
 _nlz_live_read_progress() {
-    local snapshot parsed percent stage LC_ALL=C
+    local snapshot parsed percent stage sequence LC_ALL=C
     [[ -f $_NLZ_RUN_DIR/progress.json && ! -L $_NLZ_RUN_DIR/progress.json ]] || return 0
     # The API permits 1024 bytes of stage text, which can expand sixfold
     # when JSON-escaped. Bound the full serialized snapshot accordingly.
@@ -36,9 +36,16 @@ _nlz_live_read_progress() {
         (.sequence | type == "number" and floor == . and . >= 0) and
         (.percent | . == null or (type == "number" and floor == . and . >= 0 and . <= 100)) and
         (.stage | type == "string" and length > 0 and length <= 1024))' <<<"$snapshot" 2>/dev/null) || return 0
+    # The writer enforces monotonicity, but a restored or stale snapshot must not
+    # move the display backwards.
+    sequence=$(jq -r '.sequence' <<<"$parsed") || return 1
+    if [[ $sequence =~ ^[0-9]+$ ]] && ((10#$sequence < ${_NLZ_LIVE_SEQUENCE:-0})); then
+        return 0
+    fi
     percent=$(jq -r 'if .percent == null then "?" else (.percent | tostring) end' <<<"$parsed") || return 1
     stage=$(jq -r '.stage' <<<"$parsed") || return 1
-    _NLZ_LIVE_PERCENT=$percent _NLZ_LIVE_STAGE=$stage _NLZ_LIVE_SNAPSHOT=$snapshot
+    _NLZ_LIVE_PERCENT=$percent _NLZ_LIVE_STAGE=$stage _NLZ_LIVE_SNAPSHOT=$snapshot \
+        _NLZ_LIVE_SEQUENCE=$((10#$sequence))
 }
 
 _nlz_live_read_logs() {
