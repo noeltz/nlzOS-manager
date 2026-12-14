@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+APP_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+
+# Resolve the framework deterministically: an explicit root, the checkout
+# recorded at generation time, then any checkout enclosing this application.
+_NLZ_FRAMEWORK=
+for _NLZ_CANDIDATE in "${NLZ_FRAMEWORK_ROOT:-}" '@FRAMEWORK_ROOT@'; do
+    if [[ -n $_NLZ_CANDIDATE && -f $_NLZ_CANDIDATE/lib/nlz/bootstrap.sh ]]; then
+        _NLZ_FRAMEWORK=$_NLZ_CANDIDATE
+        break
+    fi
+done
+if [[ -z $_NLZ_FRAMEWORK ]]; then
+    _NLZ_CANDIDATE=$APP_ROOT
+    while :; do
+        if [[ -f $_NLZ_CANDIDATE/lib/nlz/bootstrap.sh ]]; then
+            _NLZ_FRAMEWORK=$_NLZ_CANDIDATE
+            break
+        fi
+        [[ $_NLZ_CANDIDATE != / ]] || break
+        _NLZ_CANDIDATE=${_NLZ_CANDIDATE%/*}
+        _NLZ_CANDIDATE=${_NLZ_CANDIDATE:-/}
+    done
+fi
+if [[ -z $_NLZ_FRAMEWORK ]]; then
+    printf '%s: cannot find the NLZ framework.\n' '@APP_ID@' >&2
+    printf 'Set NLZ_FRAMEWORK_ROOT to the framework installation directory (the one containing lib/nlz/bootstrap.sh).\n' >&2
+    exit 69
+fi
+readonly _NLZ_FRAMEWORK
+
+shopt -s inherit_errexit
+umask 077
+
+# shellcheck source=/dev/null
+if ! source -- "$_NLZ_FRAMEWORK/lib/nlz/bootstrap.sh"; then
+    printf '%s: cannot load the NLZ framework bootstrap from %q.\n' '@APP_ID@' "$_NLZ_FRAMEWORK" >&2
+    exit 70
+fi
+
+nlz_main --application "$APP_ROOT/application.json" "$@"

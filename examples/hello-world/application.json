@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "hello-world",
+  "name": "Hello World",
+  "version": "0.1.0",
+  "description": "Demonstration application for the NLZ CLI framework.",
+  "framework_api": 1,
+  "tasks_directory": "tasks.d",
+  "default_theme": "midnight",
+  "default_command": "dashboard"
+}

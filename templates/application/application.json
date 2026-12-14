@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "@APP_ID@",
+  "name": "@APP_NAME@",
+  "version": "0.1.0",
+  "description": "@APP_DESCRIPTION@",
+  "framework_api": 1,
+  "tasks_directory": "tasks.d",
+  "default_theme": "midnight",
+  "default_command": "dashboard"
+}

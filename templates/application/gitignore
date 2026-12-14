@@ -1,0 +1,3 @@
+# Local run artifacts
+*.log
+.DS_Store

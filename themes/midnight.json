@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "midnight",
+  "name": "Midnight",
+  "colors": {
+    "primary": "#A78BFA",
+    "secondary": "#38BDF8",
+    "success": "#4ADE80",
+    "warning": "#FBBF24",
+    "error": "#F87171",
+    "muted": "#94A3B8",
+    "border": "#475569",
+    "text": "#E2E8F0"
+  },
+  "symbols": {
+    "success": "✓",
+    "error": "✗",
+    "warning": "!",
+    "selection": "❯",
+    "progress_full": "█",
+    "progress_empty": "░"
+  },
+  "layout": {"border": "rounded", "padding_horizontal": 2, "padding_vertical": 1}
+}

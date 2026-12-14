@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+APP_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+_NLZ_FRAMEWORK_ROOT=$(cd -- "$APP_ROOT/../.." && pwd -P)
+
+shopt -s inherit_errexit
+umask 077
+
+if [[ ! -f $_NLZ_FRAMEWORK_ROOT/lib/nlz/bootstrap.sh ]]; then
+    printf 'hello-world: cannot find the NLZ framework bootstrap under %q.\n' "$_NLZ_FRAMEWORK_ROOT" >&2
+    exit 70
+fi
+
+# The framework root is resolved from this checkout, never from user data.
+# shellcheck source=/dev/null
+source -- "$_NLZ_FRAMEWORK_ROOT/lib/nlz/bootstrap.sh"
+
+nlz_main --application "$APP_ROOT/application.json" "$@"

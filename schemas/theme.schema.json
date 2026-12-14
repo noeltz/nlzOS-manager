@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "nlz theme",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "name", "colors", "symbols", "layout"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[^\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]+$"},
+    "colors": {
+      "type": "object",
+      "required": ["primary", "secondary", "success", "warning", "error", "muted", "border", "text"],
+      "propertyNames": {"enum": ["primary", "secondary", "success", "warning", "error", "muted", "border", "text"]},
+      "additionalProperties": {"type": "string", "pattern": "^#[0-9A-Fa-f]{6}$"}
+    },
+    "symbols": {
+      "type": "object",
+      "required": ["success", "error", "warning", "selection", "progress_full", "progress_empty"],
+      "propertyNames": {"enum": ["success", "error", "warning", "selection", "progress_full", "progress_empty"]},
+      "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 1, "pattern": "^[^\u0000-\u0020\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]$"}
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["border", "padding_horizontal", "padding_vertical"],
+      "properties": {
+        "border": {"type": "string", "enum": ["rounded", "square", "none"]},
+        "padding_horizontal": {"type": "integer", "minimum": 0, "maximum": 4},
+        "padding_vertical": {"type": "integer", "minimum": 0, "maximum": 2}
+      }
+    }
+  }
+}

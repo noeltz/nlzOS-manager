@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "nlz",
+  "name": "nlzOS Manager",
+  "version": "0.9.0",
+  "description": "Manage an nlzOS system.",
+  "framework_api": 1,
+  "tasks_directory": "tasks.d",
+  "default_theme": "midnight",
+  "default_command": "dashboard"
+}

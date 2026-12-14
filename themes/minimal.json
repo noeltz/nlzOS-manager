@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "minimal",
+  "name": "Minimal",
+  "colors": {
+    "primary": "#CBD5E1",
+    "secondary": "#CBD5E1",
+    "success": "#CBD5E1",
+    "warning": "#CBD5E1",
+    "error": "#CBD5E1",
+    "muted": "#CBD5E1",
+    "border": "#CBD5E1",
+    "text": "#CBD5E1"
+  },
+  "symbols": {
+    "success": "+",
+    "error": "x",
+    "warning": "!",
+    "selection": ">",
+    "progress_full": "#",
+    "progress_empty": "-"
+  },
+  "layout": {"border": "none", "padding_horizontal": 0, "padding_vertical": 0}
+}

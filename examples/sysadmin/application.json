@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "id": "nlz-admin",
+  "name": "NLZ Admin",
+  "version": "0.1.0",
+  "description": "Reference system administration tasks for the NLZ CLI framework.",
+  "framework_api": 1,
+  "tasks_directory": "tasks.d",
+  "default_theme": "midnight",
+  "default_command": "dashboard"
+}

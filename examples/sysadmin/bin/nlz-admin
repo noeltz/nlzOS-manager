@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+shopt -s inherit_errexit
+umask 077
+
+if ! APP_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P); then
+    printf 'nlz-admin: cannot resolve the application directory.\n' >&2
+    exit 74
+fi
+
+# The application lives in <checkout>/examples/sysadmin, so the checkout root
+# is three levels above its bin directory: bin -> sysadmin -> examples -> root.
+if ! _NLZ_FRAMEWORK_ROOT=$(cd -- "$APP_ROOT/bin/../../.." && pwd -P); then
+    printf 'nlz-admin: cannot resolve the NLZ framework root.\n' >&2
+    exit 70
+fi
+
+if [[ ! -f $_NLZ_FRAMEWORK_ROOT/lib/nlz/bootstrap.sh ]]; then
+    printf 'nlz-admin: cannot load the NLZ framework bootstrap; expected %s to exist.\n' \
+        "$_NLZ_FRAMEWORK_ROOT/lib/nlz/bootstrap.sh" >&2
+    exit 70
+fi
+
+readonly APP_ROOT _NLZ_FRAMEWORK_ROOT
+
+# shellcheck source=../../../lib/nlz/bootstrap.sh
+source -- "$_NLZ_FRAMEWORK_ROOT/lib/nlz/bootstrap.sh"
+
+nlz_main --application "$APP_ROOT/application.json" "$@"

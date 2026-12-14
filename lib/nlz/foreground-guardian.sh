@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+
+# Internal PTY session leader, launched only by the runner through script(1).
+# The private argument file is NUL-delimited, never a shell command string.
+set -Eeuo pipefail
+shopt -s inherit_errexit
+umask 077
+
+: "${NLZ_FOREGROUND_ARGS:?}" "${NLZ_FOREGROUND_RUN:?}" "${NLZ_FOREGROUND_ROOT:?}"
+[[ $NLZ_FOREGROUND_ARGS == /* && $NLZ_FOREGROUND_RUN == /* && $NLZ_FOREGROUND_ROOT == /* ]] || exit 70
+[[ -f $NLZ_FOREGROUND_ARGS && -d $NLZ_FOREGROUND_RUN ]] || exit 70
+mapfile -d '' -t args <"$NLZ_FOREGROUND_ARGS"
+((${#args[@]} >= 16)) || exit 70
+
+publish() {
+    local name=$1 value=$2 temporary
+    temporary=$(mktemp -- "$NLZ_FOREGROUND_RUN/.$name.XXXXXX") || return 1
+    if printf '%s\n' "$value" >"$temporary" && mv -fT -- "$temporary" "$NLZ_FOREGROUND_RUN/$name"; then return 0; fi
+    rm -f -- "$temporary"
+    return 1
+}
+
+# The guardian remains alive to anchor the session identity while the runner
+# verifies and stops descendants. Interrupts notify the runner; its supervisor
+# performs termination and determines whether it was complete.
+interrupted=0
+trap 'interrupted=1' INT
+trap 'interrupted=1' TERM HUP
+command env --default-signal=INT -- NLZ_INTERNAL_FOREGROUND=1 /bin/bash --noprofile --norc \
+    "$NLZ_FOREGROUND_ROOT/lib/nlz/worker.sh" "${args[@]}" \
+    </dev/tty >"$NLZ_FOREGROUND_RUN/stdout.log" 2>"$NLZ_FOREGROUND_RUN/stderr.log" &
+worker=$!
+publish foreground.guardian "$BASHPID" || exit 70
+publish foreground.worker "$worker" || exit 70
+
+# If the launcher dies, script may remain alive without anyone to release this
+# session. Check both the launcher's start time and relay parentage, avoiding
+# PID-reuse assumptions. Tests that launch the guardian directly omit these.
+launcher_alive() {
+    local fields
+    local -a stat
+    [[ -n ${NLZ_FOREGROUND_LAUNCHER:-} && -n ${NLZ_FOREGROUND_LAUNCHER_START:-} ]] || return 0
+    [[ $NLZ_FOREGROUND_LAUNCHER =~ ^[1-9][0-9]*$ && $NLZ_FOREGROUND_LAUNCHER_START =~ ^[0-9]+$ ]] || return 1
+    { fields=$(<"/proc/$NLZ_FOREGROUND_LAUNCHER/stat"); } 2>/dev/null || return 1
+    read -r -a stat <<<"${fields##*) }"
+    [[ ${stat[19]:-} == "$NLZ_FOREGROUND_LAUNCHER_START" && ${stat[0]:-} != [ZXx] ]] || return 1
+    { fields=$(<"/proc/$PPID/stat"); } 2>/dev/null || return 1
+    read -r -a stat <<<"${fields##*) }"
+    [[ ${stat[1]:-} == "$NLZ_FOREGROUND_LAUNCHER" && ${stat[0]:-} != [ZXx] ]]
+}
+
+# If the launcher disappears, this still-live session leader anchors the SID.
+# Signal every verified member, including descendants in separate groups.
+stop_orphaned_session() {
+    local fields path pid start iteration signal
+    local -a stat again
+    fields=$(<"/proc/$BASHPID/stat") || return 1
+    read -r -a stat <<<"${fields##*) }"
+    [[ ${stat[2]:-} == "$BASHPID" && ${stat[3]:-} == "$BASHPID" ]] || return 1
+    # util-linux script can forcibly kill its shell shortly after hangup, so
+    # escalate promptly rather than spending the grace period scanning /proc.
+    for ((iteration = 0; iteration < 5; iteration++)); do
+        signal=TERM
+        ((iteration < 1)) || signal=KILL
+        for path in /proc/[0-9]*/stat; do
+            pid=${path#/proc/}
+            pid=${pid%/stat}
+            [[ $pid != "$BASHPID" ]] || continue
+            { fields=$(<"$path"); } 2>/dev/null || continue
+            read -r -a stat <<<"${fields##*) }"
+            [[ ${stat[3]:-} == "$BASHPID" && ${stat[0]:-} != [ZXx] ]] || continue
+            start=${stat[19]:-}
+            { fields=$(<"$path"); } 2>/dev/null || continue
+            read -r -a again <<<"${fields##*) }"
+            [[ ${again[3]:-} == "$BASHPID" && ${again[19]:-} == "$start" ]] || continue
+            kill -s "$signal" "$pid" 2>/dev/null || :
+        done
+        sleep 0.05 || :
+    done
+}
+
+while :; do
+    if ((interrupted)); then
+        publish foreground.interrupt 130 || exit 70
+        interrupted=0
+    fi
+    if ! launcher_alive; then
+        stop_orphaned_session || :
+        exit 70
+    fi
+    active=$(
+        jobs -pr
+        jobs -ps
+    )
+    [[ $'\n'$active$'\n' == *$'\n'"$worker"$'\n'* ]] || break
+    sleep 0.05 || :
+done
+status=0
+wait "$worker" || status=$?
+# A builtin timed read avoids spawning housekeeping children after publishing
+# completion: the supervisor must be able to identify real task descendants.
+wait_fifo=$NLZ_FOREGROUND_ARGS.wait
+mkfifo -m 600 -- "$wait_fifo" || exit 70
+exec {waitfd}<>"$wait_fifo" || exit 70
+rm -f -- "$wait_fifo" || exit 70
+publish foreground.done "$status" || exit 70
+# The parent owns session cleanup and releases this anchor only after checking
+# for remaining session members. The guardian also handles launcher loss.
+while [[ ! -e $NLZ_FOREGROUND_RUN/foreground.release ]]; do
+    if ! launcher_alive; then
+        stop_orphaned_session || :
+        exit 70
+    fi
+    if ((interrupted)); then
+        publish foreground.interrupt 130 || exit 70
+        interrupted=0
+    fi
+    IFS= read -r -t 0.05 _ <&"$waitfd" || :
+done
+exit "$status"

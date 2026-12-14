@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NLZ configuration layer (version 1)",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "ui": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "theme": {"type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(?![\\s\\S])"},
+        "color": {"type": "string", "enum": ["auto", "always", "never"]},
+        "unicode": {"type": "string", "enum": ["auto", "always", "never"]},
+        "alternate_screen": {"type": "boolean"},
+        "refresh_interval_ms": {"type": "integer", "minimum": 100, "maximum": 2000},
+        "log_preview_lines": {"type": "integer", "minimum": 1, "maximum": 50}
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default_timeout_seconds": {"type": "integer", "minimum": 0, "maximum": 86400},
+        "cancel_grace_seconds": {"type": "integer", "minimum": 1, "maximum": 30},
+        "allow_user_plugins": {"type": "boolean"}
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": {"type": "string", "enum": ["debug", "info", "success", "warn", "error"]},
+        "retention_days": {"type": "integer", "minimum": 1, "maximum": 3650},
+        "max_runs": {"type": "integer", "minimum": 1, "maximum": 100000}
+      }
+    },
+    "security": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow_root_execution": {"type": "boolean"},
+        "allow_symlink_plugins": {"type": "boolean"}
+      }
+    }
+  }
+}

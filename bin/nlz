@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+if ((BASH_VERSINFO[0] < 5 || (BASH_VERSINFO[0] == 5 && BASH_VERSINFO[1] < 1))); then
+    printf 'nlz: Bash 5.1 or newer is required (found %s).\n' "$BASH_VERSION" >&2
+    exit 69
+fi
+
+shopt -s inherit_errexit
+umask 077
+
+if ! command -v readlink >/dev/null; then
+    printf 'nlz: install GNU coreutils to provide readlink.\n' >&2
+    exit 69
+fi
+if ! _NLZ_ENTRYPOINT=$(readlink -e -- "${BASH_SOURCE[0]}"); then
+    printf 'nlz: cannot resolve the executable location.\n' >&2
+    exit 74
+fi
+
+# Bootstrap owns the checkout location and does not search for code in user data.
+_NLZ_LAUNCH_ROOT=${_NLZ_ENTRYPOINT%/bin/nlz}
+readonly _NLZ_LAUNCH_ROOT
+
+# shellcheck source=../lib/nlz/bootstrap.sh
+if ! source -- "$_NLZ_LAUNCH_ROOT/lib/nlz/bootstrap.sh"; then
+    printf 'nlz: cannot load framework bootstrap from %q.\n' "$_NLZ_LAUNCH_ROOT" >&2
+    exit 70
+fi
+
+nlz_main --application "$_NLZ_LAUNCH_ROOT/application.json" "$@"

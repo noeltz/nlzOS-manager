@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "ui": {
+    "theme": "midnight",
+    "color": "auto",
+    "unicode": "auto",
+    "alternate_screen": true,
+    "refresh_interval_ms": 250,
+    "log_preview_lines": 8
+  },
+  "execution": {
+    "default_timeout_seconds": 0,
+    "cancel_grace_seconds": 5,
+    "allow_user_plugins": true
+  },
+  "logging": {
+    "level": "info",
+    "retention_days": 30,
+    "max_runs": 1000
+  },
+  "security": {
+    "allow_root_execution": false,
+    "allow_symlink_plugins": false
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "monochrome",
+  "name": "Monochrome",
+  "colors": {
+    "primary": "#F8FAFC",
+    "secondary": "#CBD5E1",
+    "success": "#F1F5F9",
+    "warning": "#F1F5F9",
+    "error": "#FFFFFF",
+    "muted": "#A1A1AA",
+    "border": "#71717A",
+    "text": "#E2E8F0"
+  },
+  "symbols": {
+    "success": "+",
+    "error": "x",
+    "warning": "!",
+    "selection": ">",
+    "progress_full": "#",
+    "progress_empty": "-"
+  },
+  "layout": {"border": "square", "padding_horizontal": 1, "padding_vertical": 0}
+}

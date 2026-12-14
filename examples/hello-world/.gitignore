@@ -1,0 +1,7 @@
+# Run logs and generated results
+*.log
+results/
+
+# Bats leftovers (temporary directories normally live outside the checkout)
+.bats/
+bats-report.xml

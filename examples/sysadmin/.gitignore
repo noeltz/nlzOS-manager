@@ -1,0 +1,10 @@
+# Backup archives produced by system.backup.
+*.tar.gz
+
+# Run logs copied out of the framework state directory.
+*.log
+
+# Stray test output.
+*.tmp
+*.out
+tests/tmp/

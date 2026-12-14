@@ -1,0 +1,5 @@
+{
+  "logging": {
+    "max_runs": 200
+  }
+}
