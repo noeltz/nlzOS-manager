@@ -12,9 +12,30 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Install lint dependencies
+      # ShellCheck and shfmt are pinned instead of taken from the distribution:
+      # Bats-aware analysis starts in ShellCheck 0.12.0, and a different shfmt
+      # reformats unchanged code. Both archives are verified by digest.
+      - name: Install pinned ShellCheck and shfmt
+        env:
+          SHELLCHECK_VERSION: 0.12.0
+          SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
+          SHFMT_VERSION: 3.12.0
+          SHFMT_SHA256: d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends shellcheck shfmt
+          set -Eeuo pipefail
+          tools="$RUNNER_TEMP/lint-tools"
+          mkdir -p "$tools"
+          fetch() {
+            curl -fsSL --retry 3 -o "$tools/$2" "$1"
+            printf '%s  %s\n' "$3" "$tools/$2" | sha256sum --check --strict
+          }
+          fetch "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/shellcheck-v${SHELLCHECK_VERSION}.linux.x86_64.tar.xz" shellcheck.tar.xz "$SHELLCHECK_SHA256"
+          fetch "https://github.com/mvdan/sh/releases/download/v${SHFMT_VERSION}/shfmt_v${SHFMT_VERSION}_linux_amd64" shfmt "$SHFMT_SHA256"
+          tar -xJf "$tools/shellcheck.tar.xz" -C "$tools"
+          install -m 0755 "$tools/shellcheck-v${SHELLCHECK_VERSION}/shellcheck" "$tools/shellcheck"
+          install -m 0755 "$tools/shfmt" "$tools/shfmt"
+          printf '%s\n' "$tools" >>"$GITHUB_PATH"
+          "$tools/shellcheck" --version
+          "$tools/shfmt" --version
       - name: Check Bash syntax, ShellCheck and formatting
         run: ./scripts/lint.sh

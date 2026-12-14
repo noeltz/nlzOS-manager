@@ -203,8 +203,18 @@ fake_run() {
 @test 'a finished run is durable before retention prunes anything' {
     printf '%s\n' '{"logging":{"max_runs":1,"retention_days":3650}}' \
         >"$XDG_CONFIG_HOME/nlz-history-test/config.json"
-    run_app run test.echoer >/dev/null 2>&1
-    run_app run test.echoer >/dev/null 2>&1
+    # Two runs prune the first one; a failure here is an I/O error in the run
+    # path, so keep the message instead of discarding it.
+    run run_app run test.echoer
+    [[ $status == 0 ]] || {
+        printf '%s\n' "$output" >&2
+        return 1
+    }
+    run run_app run test.echoer
+    [[ $status == 0 ]] || {
+        printf '%s\n' "$output" >&2
+        return 1
+    }
     run --separate-stderr run_app history --json
     jq -e '(.runs | length) == 1' <<<"$output"
     [[ $(find "$runs" -maxdepth 1 -type d | wc -l) == 2 ]]

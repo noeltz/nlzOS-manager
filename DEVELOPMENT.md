@@ -1,6 +1,22 @@
 # Development
 
-Use the Bash and GNU tool versions in [PLAN.md](PLAN.md) and have `jq` and `setsid` available for the integration tests. Install GNU Make, ShellCheck, shfmt and Bats-core 1.5+ for the local quality gates. On Tumbleweed, the corresponding package names are `make`, `ShellCheck`, `shfmt` and `bats`. Test suites use Bats-core assertions; no helper libraries are currently needed.
+Use the Bash and GNU tool versions in [PLAN.md](PLAN.md) and have `jq` and `setsid` available for the integration tests. Install GNU Make, ShellCheck, shfmt and Bats-core 1.5+ for the local quality
+gates. On Tumbleweed, the corresponding package names are `make`, `ShellCheck`,
+`shfmt` and `bats`. Test suites use Bats-core assertions; no helper libraries
+are currently needed.
+
+The gates are pinned to the versions CI runs, because the tools disagree across
+releases:
+
+| Tool | Version | Why it is pinned |
+| ---- | ------- | ---------------- |
+| ShellCheck | 0.12.0 | Earlier releases do not understand Bats, report dozens of false positives in the suites, and are refused by `scripts/lint.sh` |
+| shfmt | 3.12.0 | Formatting is compared, so a different version fails `make check` on unchanged code |
+| Bats | 1.14.0 | `bats_require_minimum_version 1.5.0` and `run --separate-stderr` must behave identically |
+
+`.github/workflows/lint.yml` downloads the pinned ShellCheck and shfmt release
+archives and verifies their SHA-256 digests before use, so CI never depends on
+whatever a distribution happens to ship.
 
 ```bash
 make check            # syntax, ShellCheck, shfmt check, and all tests
