@@ -33,7 +33,7 @@ jobs:
           fetch "https://github.com/mvdan/sh/releases/download/v${SHFMT_VERSION}/shfmt_v${SHFMT_VERSION}_linux_amd64" shfmt "$SHFMT_SHA256"
           tar -xJf "$tools/shellcheck.tar.xz" -C "$tools"
           install -m 0755 "$tools/shellcheck-v${SHELLCHECK_VERSION}/shellcheck" "$tools/shellcheck"
-          install -m 0755 "$tools/shfmt" "$tools/shfmt"
+          chmod 0755 "$tools/shfmt"
           printf '%s\n' "$tools" >>"$GITHUB_PATH"
           "$tools/shellcheck" --version
           "$tools/shfmt" --version
