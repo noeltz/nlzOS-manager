@@ -3367,41 +3367,27 @@ The following checklist defines the required sequence of major implementation de
 
 ## **NLZ CLI v1.0.0**
 
-0 of 44 deliverable groups completed
+44 of 44 deliverable groups completed (131 work packages)
 
-# **0%**
+# **100%**
 
-M0 — Infrastructure0/4
+Each milestone was closed only after its work packages passed the section 34 gate: `make check` (Bash syntax, ShellCheck, shfmt, Bats unit, integration, security and install suites), documented public interfaces, and reviewed security-sensitive behaviour. Section 35 acceptance criteria were verified against code and tests, not documentation.
 
-Repository structure
+| Milestone | Deliverable group | Packages | Status |
+| --------- | ----------------- | -------- | ------ |
+| M0 | Infrastructure | 10/10 | Complete — repository structure, coding standards and `AGENTS.md`, linting, formatting and Bats, CI pipeline |
+| M1 | Core framework | 10/10 | Complete — launcher, bootstrap, argument parsing, configuration, output modes, logging, doctor |
+| M2 | Application model | 10/10 | Complete — `application.json`, JSON schemas, defaults, deterministic precedence, user configuration |
+| M3 | Plugin registry | 12/12 | Complete — declarative headers, static validation, filesystem trust, duplicate handling |
+| M4 | Execution engine | 14/14 | Complete — isolated worker, run state, structured events, separate logs, result record |
+| M5 | Security and lifecycle | 14/14 | Complete — risk policy, acknowledgement, sudo preflight, supervision, cancellation, recovery |
+| M6 | Terminal engine | 13/13 | Complete — capability detection, themes, capability degradation, foreground PTY tasks |
+| M7 | Interactive UI | 12/12 | Complete — dashboard, searchable browser, safe previews, stable-ID execution |
+| M8 | Execution feedback | 11/11 | Complete — progress, bounded live logs, result views, benchmarks |
+| M9 | Applications | 12/12 | Complete — scaffolding, `validate`, Hello World and SysAdmin references, completions |
+| M10 | Release | 13/13 | Complete — user and system install, upgrade, uninstall, compatibility, docs, regression, archive |
 
-Coding standards and AGENTS.md
-
-Linting, formatting and Bats
-
-Initial CI pipeline
-
-M1 — Core framework0/4
-
-M2 — Application model0/4
-
-M3 — Plugin registry0/4
-
-M4 — Execution engine0/4
-
-M5 — Security and lifecycle0/4
-
-M6 — Terminal engine0/4
-
-M7 — Interactive UI0/4
-
-M8 — Execution feedback0/4
-
-M9 — Applications0/4
-
-M10 — Release0/4
-
-&#x20;Copy tracker as Markdown
+Verification is reproducible: `make check` from the repository root, `make bench` for the performance targets, and `scripts/release.sh` followed by `scripts/release.sh --check` for the archive.
 
 # **33. Project risk register**
 
@@ -3462,7 +3448,7 @@ Acceptance criteria are demonstrated
 
 Gate status
 
-Incomplete
+Complete for every work package. Verified with `make check` (Bash syntax, ShellCheck, shfmt, and the Bats unit, integration, security and install suites), plus manual review of the security-sensitive paths: plugin trust, worker supervision, foreground PTY handling, and the installer and uninstaller. The demonstrations behind the section 35 criteria run in isolated `HOME` and `XDG_*` directories, not in the developer's own configuration.
 
 No milestone shall be marked complete merely because its demonstration works on one developer's terminal.
 
