@@ -1,5 +1,7 @@
 #!/usr/bin/env bats
 
+# shellcheck disable=SC2030,SC2031 # Bats runs every test in its own subshell.
+
 bats_require_minimum_version 1.5.0
 
 setup() {
@@ -34,8 +36,60 @@ run_app() {
     [[ $status == 1 ]]
 }
 
-@test 'completion offers only Bash and rejects other shells or extra arguments' {
+@test 'completion prints a valid Zsh script for the application launcher' {
     run --separate-stderr run_app completion zsh
+    [[ $status == 0 && -z $stderr ]]
+    [[ $output == '#compdef nlz-completion-test'* ]]
+    [[ $output == *'_nlz_complete_nlz_completion_test() {'* ]]
+    [[ $output == *'&& compdef _nlz_complete_nlz_completion_test nlz-completion-test'* ]]
+    [[ $output == *'nlz-completion-test history --json --limit 200'* ]]
+    [[ $output != *'@APP@'* && $output != *'@FUNC@'* && $output != *'@THEMES@'* ]]
+    printf '%s\n' "$output" >"$BATS_TEST_TMPDIR/_nlz-completion-test"
+    if command -v zsh >/dev/null 2>&1; then
+        run --separate-stderr zsh -f -n "$BATS_TEST_TMPDIR/_nlz-completion-test"
+        [[ $status == 0 ]]
+    fi
+    run bash -c 'grep -nE "_nlz_(history|registry|ui|application)_" "$1"' bash "$BATS_TEST_TMPDIR/_nlz-completion-test"
+    [[ $status == 1 ]]
+}
+
+@test 'completion prints a Zsh script that lists task IDs on demand' {
+    cp "$root/examples/hello-world/tasks.d/demo.hello.sh" "$app/tasks.d/demo.hello.sh"
+    mkdir -p -- "$BATS_TEST_TMPDIR/bin" "$BATS_TEST_TMPDIR/home"
+    {
+        printf '#!/usr/bin/env bash\nset -Eeuo pipefail\n'
+        printf 'source -- %q\n' "$root/lib/nlz/bootstrap.sh"
+        printf 'nlz_main --application %q "$@"\n' "$app/application.json"
+    } >"$BATS_TEST_TMPDIR/bin/nlz-completion-test"
+    chmod 755 "$BATS_TEST_TMPDIR/bin/nlz-completion-test"
+    export PATH="$BATS_TEST_TMPDIR/bin:$PATH"
+    command -v jq >/dev/null 2>&1 || skip 'jq is required for dynamic completion'
+    command -v zsh >/dev/null 2>&1 || skip 'zsh is not installed'
+    run --separate-stderr run_app completion zsh
+    [[ $status == 0 ]]
+    printf '%s\n' "$output" >"$BATS_TEST_TMPDIR/completion.zsh"
+    run --separate-stderr zsh -f -c 'source "$1"; _nlz_complete_nlz_completion_test_ids task' zsh "$BATS_TEST_TMPDIR/completion.zsh"
+    [[ $status == 0 ]]
+    [[ $output == *'demo.hello'* ]]
+}
+
+@test 'completion prints a Fish script using the public commands only' {
+    run --separate-stderr run_app completion fish
+    [[ $status == 0 && -z $stderr ]]
+    [[ $output == '# Fish completion for nlz-completion-test.'* ]]
+    [[ $output == *'complete -c nlz-completion-test -f'* ]]
+    [[ $output == *"-n '__fish_use_subcommand' -a dashboard"* ]]
+    [[ $output == *"-n '__fish_seen_subcommand_from run' -a '(_nlz_complete_nlz_completion_test_ids task)'"* ]]
+    [[ $output == *"-l theme -x -a '"* ]]
+    [[ $output != *'@APP@'* && $output != *'@FUNC@'* && $output != *'@THEMES@'* ]]
+    printf '%s\n' "$output" >"$BATS_TEST_TMPDIR/completion.fish"
+    # The generated script must not depend on framework functions.
+    run bash -c 'grep -nE "_nlz_(history|registry|ui|application)_" "$1"' bash "$BATS_TEST_TMPDIR/completion.fish"
+    [[ $status == 1 ]]
+}
+
+@test 'completion rejects an unknown shell and wrong argument counts' {
+    run --separate-stderr run_app completion powershell
     [[ $status == 69 ]]
     run --separate-stderr run_app completion
     [[ $status == 2 ]]

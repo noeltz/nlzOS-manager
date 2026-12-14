@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Versions before 1.0.0 were development milestones of the plan in `PLAN.md`.
 
+## [1.1.0] - 2026-12-14
+
+### Added
+
+- Zsh and Fish completion through `nlz completion zsh` and
+  `nlz completion fish`, alongside the existing Bash script. All three are
+  generated as static text that calls the public commands only, so completing
+  task and run IDs asks the launcher for its own JSON and degrades to command
+  names when `jq` is missing.
+- `nlz completion` rejects an unknown shell with exit status 69 and names the
+  three supported shells.
+
 ## [1.0.0] - 2026-12-14
 
 First stable release of the framework.

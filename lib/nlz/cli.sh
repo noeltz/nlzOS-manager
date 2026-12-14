@@ -14,7 +14,7 @@ _nlz_help_text() {
         logs) printf 'Usage: nlz logs RUN_ID [--stream stdout|stderr|combined|events] [--lines N|all]\n' ;;
         init) printf 'Usage: nlz init APP_ID\n' ;;
         validate) printf 'Usage: nlz validate PATH [--json]\n' ;;
-        completion) printf 'Usage: nlz completion bash\n' ;;
+        completion) printf 'Usage: nlz completion bash|zsh|fish\n' ;;
         *)
             printf '%s\n' \
                 'nlz - nlzOS manager' \
@@ -35,7 +35,7 @@ _nlz_help_text() {
                 '  task validate FILE  Check metadata and Bash syntax without running the script' \
                 '  init APP_ID   Generate a new application' \
                 '  validate PATH Check an application manifest, config and task files' \
-                '  completion bash  Print Bash completion' \
+                '  completion bash|zsh|fish  Print shell completion' \
                 '' \
                 'Global flags: --plain, --json, --non-interactive, --no-color,' \
                 '  --color MODE, --theme NAME, --config FILE, --verbose, --debug, --quiet.'
