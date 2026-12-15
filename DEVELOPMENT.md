@@ -31,6 +31,18 @@ make bench            # startup and discovery timings, see docs/performance.md
 
 Run from the repository root. Tests use Bats' temporary directories for fixtures and never call `sudo`, install packages, or contact GitHub. There is no build step or runtime dependency on the development tools.
 
+## Diagnosing a foreground session
+
+The guardian that anchors a foreground PTY session normally leaves only the run
+directory behind, so a suite that needs its decisions sets
+`NLZ_FOREGROUND_TRACE=<absolute path>` and reads the appended lines. The
+launcher passes the path through to the guardian; without it nothing is
+written. `tests/integration/runner.bats` also creates `foreground.debug` in the
+run directory for the same reason and prints both on failure.
+
+A traced session also reports the command that aborted the guardian, and a
+failed publish names itself instead of exiting silently.
+
 ## Working on the installer and release tooling
 
 `scripts/install.sh`, `scripts/uninstall.sh` and `scripts/release.sh` share
