@@ -31,6 +31,8 @@ nlz history [--limit N] [--task ID] [--status STATUS] [--json]
 
 Each element is the stored `result.json` document, unchanged. The table shows the run ID, start time in UTC, duration, status and task.
 
+Runs are ordered newest first by `started_at`, then `finished_at`, then run ID. Two runs that share both timestamps have no finer record on disk to separate them, so the run ID is the documented tie-break; the stored documents are never rewritten to add ordering information.
+
 A run appears in history only when all of these hold: the run directory and its `result.json` are owned by the caller, neither has group or other permission bits set, the run ID matches the framework pattern, and the result document declares this application, schema version 1 and a known status. Anything else is ignored rather than reported, and a record written by another application is never shown here.
 
 `nlz history` exits `0` even when nothing was recorded; the human-readable form says so and the JSON form returns an empty `runs` array.

@@ -121,7 +121,7 @@ _nlz_history_document() {
                 | select(.status == "success" or .status == "failed" or .status == "cancelled"
                     or .status == "timed_out" or .status == "skipped" or .status == "rejected")
                 | select(($task == "" or .task_id == $task) and ($status == "" or .status == $status)))
-            | sort_by(.run_id) | reverse | .[0:$limit]
+            | sort_by([.started_at, .finished_at, .run_id]) | reverse | .[0:$limit]
         ' "${files[@]}" 2>/dev/null) || records=''
         if [[ -z $records ]]; then
             # One unreadable record must not hide the rest. Fall back to
@@ -140,7 +140,7 @@ _nlz_history_document() {
                     map(select(type == "object")
                         | select(.schema_version == 1 and .application_id == $app)
                         | select(($task == "" or .task_id == $task) and ($status == "" or .status == $status)))
-                    | sort_by(.run_id) | reverse | .[0:$limit]
+                    | sort_by([.started_at, .finished_at, .run_id]) | reverse | .[0:$limit]
                 ' "${valid[@]}" 2>/dev/null) || records='[]'
             fi
         fi

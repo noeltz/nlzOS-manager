@@ -56,7 +56,15 @@ stop_orphaned_session() {
     local -a stat again
     fields=$(<"/proc/$BASHPID/stat") || return 1
     read -r -a stat <<<"${fields##*) }"
-    [[ ${stat[2]:-} == "$BASHPID" && ${stat[3]:-} == "$BASHPID" ]] || return 1
+    # Session leadership is the anchor this process published and the runner
+    # authenticated. util-linux releases differ in whether the PTY leader is
+    # also its own process-group leader, so the group check is not part of the
+    # anchor; refusing for it left a whole session unstopped on some hosts.
+    if [[ ${stat[3]:-} != "$BASHPID" ]]; then
+        printf 'nlz: foreground guardian is not the session anchor (sid %s, pid %s)\n' \
+            "${stat[3]:-unknown}" "$BASHPID" >&2
+        return 1
+    fi
     # util-linux script can forcibly kill its shell shortly after hangup, so
     # escalate promptly rather than spending the grace period scanning /proc.
     for ((iteration = 0; iteration < 5; iteration++)); do

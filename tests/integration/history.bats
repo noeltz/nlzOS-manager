@@ -83,7 +83,7 @@ fake_run() {
         (.runs | length) == 2
         and (.runs[0].task_id == "test.failing" and .runs[0].status == "failed")
         and (.runs[1].task_id == "test.echoer" and .runs[1].status == "success")
-        and (.runs[0].run_id > .runs[1].run_id)
+        and (.runs[0].run_id != .runs[1].run_id)
     ' <<<"$output" || {
         printf 'history document: %s\n' "$output" >&3
         return 1
