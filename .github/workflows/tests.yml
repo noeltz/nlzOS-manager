@@ -70,17 +70,17 @@ jobs:
           git clone --depth 1 --branch "$BATS_VERSION" https://github.com/bats-core/bats-core.git /tmp/bats
           /tmp/bats/install.sh /usr/local
           bats --version
-      - name: Copy the workspace to a private path
+      - name: Copy the workspace for an unprivileged runner
         run: |
-          # The runner mounts the workspace under a directory owned by another
-          # user, and the framework refuses an ancestor it does not trust (as
-          # does Git's dubious-ownership check). A root-owned copy is the
-          # workspace these suites are meant to run in.
+          # Containers start as root, and the framework refuses to run tasks as
+          # root, so the suites run as a normal user: the supported posture.
+          # The copy also avoids the runner's workspace, whose parent another
+          # uid owns and which both the registry and Git refuse to trust.
+          useradd --create-home --shell /bin/bash runner
           cp -a "$PWD" /tmp/nlz-src
-          chown -R 0:0 /tmp/nlz-src
+          chown -R runner: /tmp/nlz-src
       - name: Run Bats suites
-        working-directory: /tmp/nlz-src
-        run: ./scripts/test.sh
+        run: su - runner -c 'cd /tmp/nlz-src && ./scripts/test.sh'
 
   archives:
     name: Release archive

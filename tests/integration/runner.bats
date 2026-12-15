@@ -379,8 +379,10 @@ BASH
             [[ ${fields##*) } == [ZXx]* ]] && exit 0
             sleep .02
         done
-        kill -KILL "$descendant" "$relay" 2>/dev/null || :
         printf "descendant %s survived the launcher kill\n" "$descendant" >&3
+        printf "descendant stat: %s\n" "$(command sed -n "s/^[0-9]*) //p" "/proc/$descendant/stat" 2>/dev/null)" >&3
+        command ps -e -o pid=,ppid=,pgid=,sid=,stat=,args= >&3 2>&1 || :
+        kill -KILL "$descendant" "$relay" 2>/dev/null || :
         exit 3
     '
     # 2 means the interactive task never started, 3 that the guardian left the

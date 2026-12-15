@@ -84,7 +84,10 @@ fake_run() {
         and (.runs[0].task_id == "test.failing" and .runs[0].status == "failed")
         and (.runs[1].task_id == "test.echoer" and .runs[1].status == "success")
         and (.runs[0].run_id > .runs[1].run_id)
-    ' <<<"$output"
+    ' <<<"$output" || {
+        printf 'history document: %s\n' "$output" >&3
+        return 1
+    }
     run --separate-stderr run_app history
     [[ $status == 0 ]]
     [[ $output == *'RUN_ID'* && $output == *'test.failing'* && $output == *'success'* ]]
