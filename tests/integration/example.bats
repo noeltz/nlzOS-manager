@@ -74,6 +74,6 @@ teardown() {
     if [[ ${BATS_TEST_COMPLETED:-0} == 1 ]]; then
         return 0
     fi
-    printf '\n--- DIAG %s\nstatus=%s\noutput=<<%s>>\nrun: %s\n---\n' \
-        "$BATS_TEST_NAME" "${status-}" "${output-}" "${BATS_RUN_COMMAND-}" >&3
+    printf '\n--- DIAG %s\nstatus=%s\noutput=<<%s>>\nstderr=<<%s>>\nrun: %s\n---\n' \
+        "$BATS_TEST_NAME" "${status-}" "${output-}" "${stderr-}" "${BATS_RUN_COMMAND-}" >&3
 }

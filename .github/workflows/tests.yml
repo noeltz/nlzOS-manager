@@ -55,6 +55,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Ensure script(1) is available
+        # Fedora ships script(1) outside the util-linux umbrella package, and the
+        # subpackage name has moved between releases; installing by path lets
+        # DNF resolve whichever package provides it.
+        run: |
+          command -v script >/dev/null && exit 0
+          case "${{ matrix.image }}" in
+            fedora*) dnf install -y /usr/bin/script ;;
+          esac
+          command -v script
       - name: Install Bats
         run: |
           git clone --depth 1 --branch "$BATS_VERSION" https://github.com/bats-core/bats-core.git /tmp/bats
