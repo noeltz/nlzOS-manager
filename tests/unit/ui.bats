@@ -82,10 +82,18 @@ setup() {
 
 @test 'TTY width follows terminal resize instead of stale COLUMNS' {
     command -v script >/dev/null || skip 'util-linux script is required'
-    export NLZ_TEST_UI="$_NLZ_ROOT/lib/nlz/ui.sh"
-    # The fixture expands NLZ_TEST_UI inside the pseudo-terminal.
-    # shellcheck disable=SC2016
-    run script -qec 'source "$NLZ_TEST_UI"; COLUMNS=120; stty cols 23; _nlz_ui_width 1; stty cols 51; _nlz_ui_width 1' /dev/null </dev/null
+    # `script -c` runs the string with /bin/sh, which is not bash everywhere,
+    # so the probe is a file that script starts with bash explicitly.
+    local probe="$BATS_TEST_TMPDIR/pty-width.sh"
+    command cat >"$probe" <<EOF
+source "$_NLZ_ROOT/lib/nlz/ui.sh"
+COLUMNS=120
+stty cols 23
+_nlz_ui_width 1
+stty cols 51
+_nlz_ui_width 1
+EOF
+    run script -qec "bash $probe" /dev/null </dev/null
     output=${output//$'\r'/}
     [[ $status == 0 && $output == $'23\n51' ]]
 }
@@ -105,10 +113,18 @@ setup() {
 
 @test 'semantic renderer measures and styles the actual terminal' {
     command -v script >/dev/null || skip 'util-linux script is required'
-    export NLZ_TEST_UI="$_NLZ_ROOT/lib/nlz/ui.sh"
-    # The fixture expands NLZ_TEST_UI inside the pseudo-terminal.
-    # shellcheck disable=SC2016
-    run script -qec 'source "$NLZ_TEST_UI"; COLUMNS=120; TERM=xterm-256color; _NLZ_UI_COLOR=always; _NLZ_UI_UNICODE=never; _NLZ_UI_COLORS[primary]="#FF0000"; stty cols 10; nlz_ui_header abcdefghijklmnop' /dev/null </dev/null
+    local probe="$BATS_TEST_TMPDIR/pty-render.sh"
+    command cat >"$probe" <<EOF
+source "$_NLZ_ROOT/lib/nlz/ui.sh"
+COLUMNS=120
+TERM=xterm-256color
+_NLZ_UI_COLOR=always
+_NLZ_UI_UNICODE=never
+_NLZ_UI_COLORS[primary]="#FF0000"
+stty cols 10
+nlz_ui_header abcdefghijklmnop
+EOF
+    run script -qec "bash $probe" /dev/null </dev/null
     output=${output//$'\r'/}
     [[ $status == 0 && $output == *$'\e['* && $output == *'abcdefg...'* && $output != *hijkl* ]]
 }

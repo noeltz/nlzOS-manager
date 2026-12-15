@@ -5,6 +5,12 @@ on: [push, pull_request]
 permissions:
   contents: read
 
+# Bats is installed from its pinned tag instead of the distribution package:
+# every suite relies on Bats 1.14 behaviour ($BATS_TEST_TMPDIR, teardown,
+# --separate-stderr, --filter), and the packages differ by release.
+env:
+  BATS_VERSION: v1.14.0
+
 jobs:
   tests:
     name: Tests (${{ matrix.os }})
@@ -20,7 +26,10 @@ jobs:
       - name: Install test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends bats jq
+          sudo apt-get install -y --no-install-recommends jq
+          git clone --depth 1 --branch "$BATS_VERSION" https://github.com/bats-core/bats-core.git "$RUNNER_TEMP/bats"
+          sudo "$RUNNER_TEMP/bats/install.sh" /usr/local
+          bats --version
       - name: Run Bats suites
         run: ./scripts/test.sh
 
@@ -31,12 +40,12 @@ jobs:
       matrix:
         include:
           - image: debian:12
-            prepare: apt-get update && apt-get install -y --no-install-recommends git bats jq ca-certificates procps util-linux tar gzip xz-utils diffutils
+            prepare: apt-get update && apt-get install -y --no-install-recommends git jq ca-certificates procps util-linux bsdutils tar gzip xz-utils diffutils
           - image: fedora:latest
-            prepare: dnf install -y git bats jq procps-ng util-linux tar gzip xz diffutils
+            prepare: dnf install -y git jq procps-ng util-linux tar gzip xz diffutils
           # The framework targets openSUSE; Tumbleweed is the primary platform.
           - image: opensuse/tumbleweed:latest
-            prepare: zypper --non-interactive install --no-recommends git bats jq coreutils findutils util-linux procps tar gzip xz diffutils
+            prepare: zypper --non-interactive install --no-recommends git jq coreutils findutils util-linux procps tar gzip xz diffutils
     runs-on: ubuntu-24.04
     container: ${{ matrix.image }}
     steps:
@@ -45,6 +54,19 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Install Bats
+        run: |
+          git clone --depth 1 --branch "$BATS_VERSION" https://github.com/bats-core/bats-core.git /tmp/bats
+          /tmp/bats/install.sh /usr/local
+          bats --version
+      - name: Diagnose the container workspace (temporary)
+        run: |
+          id
+          pwd
+          stat -c '%a %u %g %n' / /__w /__w/* 2>&1 || true
+          stat -c '%a %u %g %n' "$PWD" "$PWD/examples/hello-world" "$PWD/examples/hello-world/tasks.d" "$PWD/examples/hello-world/tasks.d/demo.hello.sh" 2>&1 || true
+          ./examples/hello-world/bin/hello-world doctor --json 2>&1 || true
+          ./examples/hello-world/bin/hello-world tasks --json 2>&1 || true
       - name: Run Bats suites
         run: ./scripts/test.sh
 

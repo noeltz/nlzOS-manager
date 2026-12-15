@@ -370,7 +370,7 @@ BASH
         script -qec '\''/bin/bash "$HOME/interactive-loss"'\'' /dev/null </dev/null >"$HOME/transcript" 2>&1 &
         relay=$!
         for ((i=0;i<500;i++)); do [[ -s "$HOME/descendant" ]] && break; sleep .02; done
-        [[ -s "$HOME/descendant" ]] || { kill "$relay" 2>/dev/null || :; printf "no descendant marker\n" >&3; exit 1; }
+        [[ -s "$HOME/descendant" ]] || { kill "$relay" 2>/dev/null || :; printf "no descendant marker\n" >&3; exit 2; }
         descendant=$(<"$HOME/descendant")
         kill -KILL "$(<"$HOME/launcher")"
         for ((i=0;i<1000;i++)); do
@@ -381,9 +381,11 @@ BASH
         done
         kill -KILL "$descendant" "$relay" 2>/dev/null || :
         printf "descendant %s survived the launcher kill\n" "$descendant" >&3
-        exit 1
+        exit 3
     '
-    [[ $status == 0 ]]
+    # 2 means the interactive task never started, 3 that the guardian left the
+    # descendant running; both are reported instead of a bare status mismatch.
+    [[ $status == 0 ]] || fail "guardian test exited $status (2=no start, 3=descendant survived)"
 }
 
 @test 'foreground destructive confirmation cannot be bypassed by automation flags' {
