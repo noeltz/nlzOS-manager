@@ -117,6 +117,11 @@ stop_orphaned_session() {
 
 running=() pid='' worker_running=no
 trace 'entering loop'
+# A bare `[[ ... ]] && assignment` inside this loop aborted the shell from
+# under errexit on hosts where a second job appeared in the table, and a
+# supervisor that dies silently leaves the session unstopped. Every command
+# below is checked explicitly, so the poll loop runs without errexit.
+set +e
 while :; do
     if ((interrupted)); then
         trace 'interrupted'
@@ -140,12 +145,13 @@ while :; do
     mapfile -t running <"$NLZ_FOREGROUND_RUN/foreground.active" || :
     worker_running=no
     for pid in "${running[@]}"; do
-        [[ $pid == "$worker" ]] && worker_running=yes
+        if [[ $pid == "$worker" ]]; then worker_running=yes; fi
     done
     trace "iter seen=${running[*]:-none} worker=$worker running=$worker_running"
-    [[ $worker_running == yes ]] || break
+    if [[ $worker_running != yes ]]; then break; fi
     sleep 0.05 || :
 done
+set -e
 status=0
 wait "$worker" || status=$?
 trace "worker finished status=$status"
