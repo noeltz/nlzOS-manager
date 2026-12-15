@@ -12,6 +12,14 @@ umask 077
 mapfile -d '' -t args <"$NLZ_FOREGROUND_ARGS"
 ((${#args[@]} >= 16)) || exit 70
 
+# Opt-in diagnosis: a supervisor that loses this session leaves nothing behind
+# but the run directory, so the trace lives beside it and stays inert unless a
+# test creates the marker file first.
+trace() {
+    [[ -e $NLZ_FOREGROUND_RUN/foreground.debug ]] || return 0
+    printf '%s %s\n' "$BASHPID" "$*" >>"$NLZ_FOREGROUND_RUN/foreground.debug"
+}
+
 publish() {
     local name=$1 value=$2 temporary
     temporary=$(mktemp -- "$NLZ_FOREGROUND_RUN/.$name.XXXXXX") || return 1
@@ -29,11 +37,13 @@ trap 'interrupted=1' TERM
 # HUP means the terminal is gone: no supervisor remains to report or stop the
 # session, and util-linux script may kill this shell moments later, so reap the
 # members from the handler instead of waiting for the next poll.
-trap 'stop_orphaned_session || :; exit 70' HUP
+trap 'trace hup; stop_orphaned_session || :; trace "exit 70 after hup"; exit 70' HUP
+trap 'trace "exit $?"' EXIT
 command env --default-signal=INT -- NLZ_INTERNAL_FOREGROUND=1 /bin/bash --noprofile --norc \
     "$NLZ_FOREGROUND_ROOT/lib/nlz/worker.sh" "${args[@]}" \
     </dev/tty >"$NLZ_FOREGROUND_RUN/stdout.log" 2>"$NLZ_FOREGROUND_RUN/stderr.log" &
 worker=$!
+trace "started worker=$worker ppid=$PPID launcher=${NLZ_FOREGROUND_LAUNCHER:-none} args=$#"
 publish foreground.guardian "$BASHPID" || exit 70
 publish foreground.worker "$worker" || exit 70
 
@@ -64,7 +74,9 @@ stop_orphaned_session() {
     # authenticated. util-linux releases differ in whether the PTY leader is
     # also its own process-group leader, so the group check is not part of the
     # anchor; refusing for it left a whole session unstopped on some hosts.
+    trace "stop_orphaned_session sid=${stat[3]:-unknown}"
     if [[ ${stat[3]:-} != "$BASHPID" ]]; then
+        trace 'refused: not the session anchor'
         printf 'nlz: foreground guardian is not the session anchor (sid %s, pid %s)\n' \
             "${stat[3]:-unknown}" "$BASHPID" >&2
         return 1
@@ -87,6 +99,7 @@ stop_orphaned_session() {
             [[ ${again[3]:-} == "$BASHPID" && ${again[19]:-} == "$start" ]] || continue
             kill -s "$signal" "$pid" 2>/dev/null || :
         done
+        trace "round=$iteration signal=$signal"
         sleep 0.05 || :
     done
 }
@@ -94,11 +107,14 @@ stop_orphaned_session() {
 running=() pid='' worker_running=no
 while :; do
     if ((interrupted)); then
+        trace 'interrupted'
         publish foreground.interrupt 130 || exit 70
         interrupted=0
     fi
     if ! launcher_alive; then
+        trace 'launcher lost'
         stop_orphaned_session || :
+        trace 'exiting after launcher loss'
         exit 70
     fi
     # Never poll with a command substitution here: the subshell it creates is a
