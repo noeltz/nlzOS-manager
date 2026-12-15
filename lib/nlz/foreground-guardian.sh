@@ -41,13 +41,22 @@ trap 'interrupted=1' TERM
 # members from the handler instead of waiting for the next poll.
 trap 'trace hup; stop_orphaned_session || :; trace "exit 70 after hup"; exit 70' HUP
 trap 'trace "exit $?"' EXIT
+# A traced session names the command that aborted it under set -e.
+[[ -z ${NLZ_FOREGROUND_TRACE:-} ]] || trap 'trace "err $? cmd=$BASH_COMMAND"' ERR
 command env --default-signal=INT -- NLZ_INTERNAL_FOREGROUND=1 /bin/bash --noprofile --norc \
     "$NLZ_FOREGROUND_ROOT/lib/nlz/worker.sh" "${args[@]}" \
     </dev/tty >"$NLZ_FOREGROUND_RUN/stdout.log" 2>"$NLZ_FOREGROUND_RUN/stderr.log" &
 worker=$!
 trace "started worker=$worker ppid=$PPID launcher=${NLZ_FOREGROUND_LAUNCHER:-none} args=$#"
-publish foreground.guardian "$BASHPID" || exit 70
-publish foreground.worker "$worker" || exit 70
+publish foreground.guardian "$BASHPID" || {
+    trace "publish guardian failed $?"
+    exit 70
+}
+publish foreground.worker "$worker" || {
+    trace "publish worker failed $?"
+    exit 70
+}
+trace 'published'
 
 # If the launcher dies, script may remain alive without anyone to release this
 # session. Check both the launcher's start time and relay parentage, avoiding
