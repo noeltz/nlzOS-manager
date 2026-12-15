@@ -60,8 +60,12 @@ setup() {
 
 @test 'Unicode rendering strips terminal and bidi controls and dumb forces ASCII' {
     _nlz_ui_load_theme
+    local hostile
+    # Byte escapes, not $'\uXXXX': bash only honours Unicode escapes when the
+    # test file is parsed in a UTF-8 locale, and CI containers are not.
+    hostile=$(printf 'caf\303\251\302\233\342\200\256\033\015!')
     _NLZ_UI_UNICODE=always
-    run nlz_ui_success $'café\u009b\u202e\e\r!'
+    run nlz_ui_success "$hostile"
     [[ $status == 0 && $output == 'OK ✓: café    !' ]]
     TERM=dumb run nlz_ui_success café
     [[ $status == 0 && $output != *✓* && $output != *é* ]]
@@ -161,4 +165,13 @@ setup() {
     local result
     result=$(nlz_ui_filter Filter '--selected=*' $'x\e[31m')
     [[ $result == 2 ]]
+}
+
+# TEMPORARY: dump the failing state so CI logs are diagnosable.
+teardown() {
+    if [[ ${BATS_TEST_COMPLETED:-0} == 1 ]]; then
+        return 0
+    fi
+    printf '\n--- DIAG %s\nstatus=%s\noutput=<<%s>>\nrun: %s\n---\n' \
+        "$BATS_TEST_NAME" "${status-}" "${output-}" "${BATS_RUN_COMMAND-}" >&3
 }

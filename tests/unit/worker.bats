@@ -152,3 +152,12 @@ TASK
     [[ ! -e $TASK_TMP/api-loaded && ! -e $TASK_TMP/plugin-loaded ]]
     assert_result 70 framework loading
 }
+
+# TEMPORARY: dump the failing state so CI logs are diagnosable.
+teardown() {
+    if [[ ${BATS_TEST_COMPLETED:-0} == 1 ]]; then
+        return 0
+    fi
+    printf '\n--- DIAG %s\nstatus=%s\noutput=<<%s>>\nrun: %s\n---\n' \
+        "$BATS_TEST_NAME" "${status-}" "${output-}" "${BATS_RUN_COMMAND-}" >&3
+}

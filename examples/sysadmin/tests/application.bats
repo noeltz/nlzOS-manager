@@ -119,20 +119,34 @@ os_release_value() {
 }
 
 @test 'system.updates --dry-run describes the plan and changes nothing' {
+    # The task reports whatever manager the host actually has, so the test must
+    # expect that manager rather than a distribution-specific default.
+    local manager query
+    if command -v zypper >/dev/null 2>&1; then
+        manager=zypper query=list-updates
+    elif command -v dnf >/dev/null 2>&1; then
+        manager=dnf query=check-update
+    elif command -v apt-get >/dev/null 2>&1; then
+        manager=apt query=just-print
+    else
+        skip 'no supported package manager is installed'
+    fi
+
     run --separate-stderr run_app run system.updates --dry-run --json
     [[ $status -eq 0 ]]
     [[ -z $stderr ]]
 
     jq -se '.[0].dry_run == true and .[0].data.dry_run == true' <<<"$output"
-    jq -se '.[0].data.package_manager == "zypper"' <<<"$output"
+    jq -se --arg manager "$manager" '.[0].data.package_manager == $manager' <<<"$output"
     jq -se '.[0].data.installs == false and .[0].data.upgrades == false' <<<"$output"
     jq -se '.[0].data.changes_metadata == false' <<<"$output"
-    jq -se '.[0].data.planned_commands.query | join(" ") | test("list-updates")' <<<"$output"
+    jq -se --arg query "$query" \
+        '.[0].data.planned_commands.query | join(" ") | contains($query)' <<<"$output"
 
     # The plan was described to the user, not only published as data.
     local run_id
     run_id=$(jq -sr '.[0].run_id' <<<"$output")
-    grep -q 'list-updates' "$runs/$run_id/events.jsonl"
+    grep -q -- "$query" "$runs/$run_id/events.jsonl"
 }
 
 @test 'system.updates rejects unknown task arguments' {

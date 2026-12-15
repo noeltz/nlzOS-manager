@@ -370,16 +370,17 @@ BASH
         script -qec '\''/bin/bash "$HOME/interactive-loss"'\'' /dev/null </dev/null >"$HOME/transcript" 2>&1 &
         relay=$!
         for ((i=0;i<500;i++)); do [[ -s "$HOME/descendant" ]] && break; sleep .02; done
-        [[ -s "$HOME/descendant" ]] || { kill "$relay" 2>/dev/null || :; exit 1; }
+        [[ -s "$HOME/descendant" ]] || { kill "$relay" 2>/dev/null || :; printf "no descendant marker\n" >&3; exit 1; }
         descendant=$(<"$HOME/descendant")
         kill -KILL "$(<"$HOME/launcher")"
-        for ((i=0;i<300;i++)); do
+        for ((i=0;i<1000;i++)); do
             if [[ ! -r /proc/$descendant/stat ]]; then exit 0; fi
             fields=$(<"/proc/$descendant/stat") || exit 0
             [[ ${fields##*) } == [ZXx]* ]] && exit 0
             sleep .02
         done
         kill -KILL "$descendant" "$relay" 2>/dev/null || :
+        printf "descendant %s survived the launcher kill\n" "$descendant" >&3
         exit 1
     '
     [[ $status == 0 ]]

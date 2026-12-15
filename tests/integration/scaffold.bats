@@ -290,8 +290,8 @@ make_app() {
     [[ $status == 0 ]]
     [[ $output == "$work/my-toolbox" ]]
     [[ $stderr == *'cd my-toolbox && ./bin/my-toolbox'* ]]
-    tree=$(find my-toolbox -mindepth 1 -maxdepth 2 -printf '%P\n' | sort | tr '\n' ' ')
-    [[ $tree == 'application.json bin bin/my-toolbox config config/defaults.json .gitignore README.md tasks.d tasks.d/demo.hello.sh tests tests/application.bats ' ]]
+    tree=$(find my-toolbox -mindepth 1 -maxdepth 2 -printf '%P\n' | LC_ALL=C sort | tr '\n' ' ')
+    [[ $tree == '.gitignore README.md application.json bin bin/my-toolbox config config/defaults.json tasks.d tasks.d/demo.hello.sh tests tests/application.bats ' ]]
 
     run --separate-stderr "$launcher" init my-toolbox
     [[ $status == 73 && $stderr == *'nonempty directory'* ]]
@@ -320,4 +320,13 @@ make_app() {
     run --separate-stderr "$launcher" validate my-toolbox --json
     [[ $status == 64 ]]
     jq -e '.valid == false and (.errors | any(contains("tasks.d/system.cleanup.sh")))' <<<"$output"
+}
+
+# TEMPORARY: dump the failing state so CI logs are diagnosable.
+teardown() {
+    if [[ ${BATS_TEST_COMPLETED:-0} == 1 ]]; then
+        return 0
+    fi
+    printf '\n--- DIAG %s\nstatus=%s\noutput=<<%s>>\nrun: %s\n---\n' \
+        "$BATS_TEST_NAME" "${status-}" "${output-}" "${BATS_RUN_COMMAND-}" >&3
 }

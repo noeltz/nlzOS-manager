@@ -104,9 +104,14 @@ _nlz_ui_text() {
     value=${value//[[:cntrl:]]/ }
     if [[ $value == *[![:print:]]* ]]; then
         if [[ $unicode == yes ]] && value=$(printf '%s' "$value" | command iconv -c -f UTF-8 -t UTF-8); then
-            local LC_ALL=C.UTF-8
-            value=${value//[$'\u0080'-$'\u009f']/ }
-            value=${value//[$'\u061c\u200e\u200f\u2028\u2029\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069']/ }
+            # Filter by bytes, not characters: the result must not depend on a
+            # UTF-8 locale being installed, and LC_ALL=C above is already in
+            # force. Each removed code point is replaced by a single space.
+            value=${value//$'\xc2'[$'\x80'-$'\x9f']/ }     # C1 controls
+            value=${value//$'\xd8'$'\x9c'/ }               # ARABIC LETTER MARK
+            value=${value//$'\xe2\x80'[$'\x8e'-$'\x8f']/ } # LRM, RLM
+            value=${value//$'\xe2\x80'[$'\xa8'-$'\xae']/ } # LINE/PARA SEP, LRE..RLO
+            value=${value//$'\xe2\x81'[$'\xa6'-$'\xa9']/ } # LRI..PDI
         else
             value=${value//[![:print:]]/?}
         fi

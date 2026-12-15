@@ -31,12 +31,12 @@ jobs:
       matrix:
         include:
           - image: debian:12
-            prepare: apt-get update && apt-get install -y --no-install-recommends git bats jq ca-certificates
+            prepare: apt-get update && apt-get install -y --no-install-recommends git bats jq ca-certificates procps util-linux tar gzip xz-utils diffutils
           - image: fedora:latest
-            prepare: dnf install -y git bats jq
+            prepare: dnf install -y git bats jq procps-ng util-linux tar gzip xz diffutils
           # The framework targets openSUSE; Tumbleweed is the primary platform.
           - image: opensuse/tumbleweed:latest
-            prepare: zypper --non-interactive install --no-recommends git bats jq coreutils findutils
+            prepare: zypper --non-interactive install --no-recommends git bats jq coreutils findutils util-linux procps tar gzip xz diffutils
     runs-on: ubuntu-24.04
     container: ${{ matrix.image }}
     steps:

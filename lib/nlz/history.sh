@@ -229,7 +229,8 @@ _nlz_logs_show() {
 # result.json and are never candidates; nothing outside a validated run
 # directory is touched (PLAN.md §19.7).
 _nlz_history_enforce() {
-    local days=$1 max=$2 root cutoff id kept=0 removed=0
+    local days=$1 max=$2 root cutoff id kept=0 removed=0 current=${_NLZ_RUN_ID:-}
+    local budget
     local -a ids=()
     [[ $days =~ ^[0-9]{1,4}$ && $max =~ ^[0-9]{1,6}$ ]] || return "$_NLZ_EXIT_CONFIG"
     ((10#$max >= 1)) || return "$_NLZ_EXIT_CONFIG"
@@ -237,10 +238,25 @@ _nlz_history_enforce() {
     if [[ ! -d $root ]]; then return 0; fi
     cutoff=$(command date -u -d "$((10#$days)) days ago" +%Y%m%dT%H%M%SZ 2>/dev/null) || return 0
     mapfile -t ids < <(_nlz_history_runs) || return 0
+    # The run finalizing in this process holds one of the slots: two runs can
+    # share a timestamp, so ordering alone could evict the newest run before
+    # its own output is rendered. Everything else competes for what is left.
+    budget=$((10#$max))
+    if [[ -n $current ]]; then
+        for id in "${ids[@]}"; do
+            [[ $id == "$current" ]] || continue
+            budget=$((budget - 1))
+            break
+        done
+    fi
+    ((budget >= 0)) || budget=0
     for id in "${ids[@]}"; do
         [[ -n $id ]] || continue
+        if [[ -n $current && $id == "$current" ]]; then
+            continue
+        fi
         kept=$((kept + 1))
-        if ((kept <= 10#$max)) && [[ ${id:0:16} > $cutoff || ${id:0:16} == "$cutoff" ]]; then
+        if ((kept <= budget)) && [[ ${id:0:16} > $cutoff || ${id:0:16} == "$cutoff" ]]; then
             continue
         fi
         # Re-check immediately before removal: the check and the removal must
