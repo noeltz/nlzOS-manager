@@ -42,7 +42,8 @@ jobs:
           - image: debian:12
             prepare: apt-get update && apt-get install -y --no-install-recommends git jq ca-certificates procps util-linux bsdutils tar gzip xz-utils diffutils
           - image: fedora:latest
-            prepare: dnf install -y git jq procps-ng util-linux tar gzip xz diffutils
+            # script(1) lives in util-linux-core on Fedora.
+            prepare: dnf install -y git jq procps-ng util-linux util-linux-core tar gzip xz diffutils
           # The framework targets openSUSE; Tumbleweed is the primary platform.
           - image: opensuse/tumbleweed:latest
             prepare: zypper --non-interactive install --no-recommends git jq coreutils findutils util-linux procps tar gzip xz diffutils
@@ -59,15 +60,16 @@ jobs:
           git clone --depth 1 --branch "$BATS_VERSION" https://github.com/bats-core/bats-core.git /tmp/bats
           /tmp/bats/install.sh /usr/local
           bats --version
-      - name: Diagnose the container workspace (temporary)
+      - name: Copy the workspace to a private path
         run: |
-          id
-          pwd
-          stat -c '%a %u %g %n' / /__w /__w/* 2>&1 || true
-          stat -c '%a %u %g %n' "$PWD" "$PWD/examples/hello-world" "$PWD/examples/hello-world/tasks.d" "$PWD/examples/hello-world/tasks.d/demo.hello.sh" 2>&1 || true
-          ./examples/hello-world/bin/hello-world doctor --json 2>&1 || true
-          ./examples/hello-world/bin/hello-world tasks --json 2>&1 || true
+          # The runner mounts the workspace under a directory owned by another
+          # user, and the framework refuses an ancestor it does not trust (as
+          # does Git's dubious-ownership check). A root-owned copy is the
+          # workspace these suites are meant to run in.
+          cp -a "$PWD" /tmp/nlz-src
+          chown -R 0:0 /tmp/nlz-src
       - name: Run Bats suites
+        working-directory: /tmp/nlz-src
         run: ./scripts/test.sh
 
   archives:

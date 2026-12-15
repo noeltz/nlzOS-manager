@@ -252,14 +252,19 @@ BASH
         run bash -c '
             script -qec '\''/bin/bash "$HOME/signal-launch"'\'' /dev/null </dev/null >"$HOME/signal-output" 2>&1 &
             relay=$!
-            for ((i=0;i<500;i++)); do [[ -e "$HOME/ready" ]] && break; sleep .02; done
+            for ((i=0;i<1250;i++)); do [[ -e "$HOME/ready" ]] && break; sleep .02; done
             [[ -e "$HOME/ready" ]] || { kill "$relay" 2>/dev/null || :; exit 1; }
             kill -TERM "$(<"$HOME/launcher-pid")"
-            for ((i=0;i<200;i++)); do kill -0 "$relay" 2>/dev/null || break; sleep .02; done
+            for ((i=0;i<1000;i++)); do kill -0 "$relay" 2>/dev/null || break; sleep .02; done
             if kill -0 "$relay" 2>/dev/null; then kill -KILL "$relay"; exit 1; fi
             wait "$relay" && grep -q TERMINAL-RESTORED "$HOME/signal-output"
         '
-        [[ $status == 0 && ! -e $HOME/executed ]]
+        if [[ $status != 0 || -e $HOME/executed ]]; then
+            printf 'phase %s failed (status %s, ran the task: %s)\n%s\n' \
+                "$phase" "$status" "$([[ -e $HOME/executed ]] && echo yes || echo no)" "$output" >&3
+            printf 'launcher output:\n%s\n' "$(command cat "$HOME/signal-output" 2>/dev/null)" >&3
+            return 1
+        fi
     done
 }
 
