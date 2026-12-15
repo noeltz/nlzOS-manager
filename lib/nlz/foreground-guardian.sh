@@ -16,8 +16,10 @@ mapfile -d '' -t args <"$NLZ_FOREGROUND_ARGS"
 # but the run directory, so the trace lives beside it and stays inert unless a
 # test creates the marker file first.
 trace() {
-    [[ -e $NLZ_FOREGROUND_RUN/foreground.debug ]] || return 0
-    printf '%s %s\n' "$BASHPID" "$*" >>"$NLZ_FOREGROUND_RUN/foreground.debug"
+    local path=${NLZ_FOREGROUND_TRACE:-}
+    [[ -n $path ]] || path=$NLZ_FOREGROUND_RUN/foreground.debug
+    [[ -e $path ]] || return 0
+    printf '%s %s\n' "$BASHPID" "$*" >>"$path" 2>/dev/null || :
 }
 
 publish() {

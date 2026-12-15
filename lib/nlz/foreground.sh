@@ -23,7 +23,7 @@ _nlz_foreground_start() {
         "TERM=${TERM:-dumb}" SHELL=/bin/bash \
         "NLZ_FOREGROUND_ARGS=$args_file" "NLZ_FOREGROUND_RUN=$_NLZ_RUN_DIR" \
         "NLZ_FOREGROUND_ROOT=$_NLZ_ROOT" "NLZ_FOREGROUND_ENTRY=$_NLZ_ROOT/lib/nlz/foreground-guardian.sh" \
-        "NLZ_FOREGROUND_LAUNCHER=$launcher" "NLZ_FOREGROUND_LAUNCHER_START=$launcher_start" \
+        "NLZ_FOREGROUND_TRACE=${NLZ_FOREGROUND_TRACE:-}" "NLZ_FOREGROUND_LAUNCHER=$launcher" "NLZ_FOREGROUND_LAUNCHER_START=$launcher_start" \
         script -q -e -c 'exec env --default-signal=INT -- /bin/bash "$NLZ_FOREGROUND_ENTRY"' /dev/null \
         </dev/tty >/dev/tty 2>/dev/tty {_NLZ_RUN_LOCK_FD}>&- &
     relay=$!

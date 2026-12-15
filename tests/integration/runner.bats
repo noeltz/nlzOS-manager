@@ -366,7 +366,8 @@ printf '%s\n' "$BASHPID" >"$HOME/launcher"
 nlz_main --application "$NLZ_TEST_APP" run demo.orphan --plain
 BASH
     # shellcheck disable=SC2016
-    NLZ_TEST_RUNS=$runs run bash -c '
+    NLZ_TEST_RUNS=$runs NLZ_FOREGROUND_TRACE=$HOME/trace run bash -c '
+        : >"$HOME/trace"
         script -qec '\''/bin/bash "$HOME/interactive-loss"'\'' /dev/null </dev/null >"$HOME/transcript" 2>&1 &
         relay=$!
         for ((i=0;i<1250;i++)); do [[ -s "$HOME/descendant" ]] && break; sleep .02; done
@@ -391,7 +392,10 @@ BASH
     [[ $status == 0 ]] || {
         printf 'guardian test exited %s: 2 = the interactive task never started, 3 = the descendant survived\n' "$status" >&3
         printf 'script: %s\n' "$(command script --version 2>&1 | head -n 1)" >&3
-        printf 'guardian trace:\n%s\n' "$(command cat "$NLZ_TEST_RUNS"/*/foreground.debug 2>/dev/null)" >&3
+        printf 'guardian trace:\n%s\n' "$(command cat "$HOME/trace" "$NLZ_TEST_RUNS"/*/foreground.debug 2>/dev/null)"
+        printf 'guardian pid: %s\n' "$(command cat "$NLZ_TEST_RUNS"/*/foreground.guardian 2>/dev/null)"
+        printf 'worker pid: %s\n' "$(command cat "$NLZ_TEST_RUNS"/*/foreground.worker 2>/dev/null)"
+        printf 'transcript:\n%s\n' "$(command cat "$HOME/transcript" 2>/dev/null)" >&3
         return 1
     }
 }
