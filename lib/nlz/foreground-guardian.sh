@@ -116,6 +116,7 @@ stop_orphaned_session() {
 }
 
 running=() pid='' worker_running=no
+trace 'entering loop'
 while :; do
     if ((interrupted)); then
         trace 'interrupted'
@@ -141,18 +142,24 @@ while :; do
     for pid in "${running[@]}"; do
         [[ $pid == "$worker" ]] && worker_running=yes
     done
+    trace "iter seen=${running[*]:-none} worker=$worker running=$worker_running"
     [[ $worker_running == yes ]] || break
     sleep 0.05 || :
 done
 status=0
 wait "$worker" || status=$?
+trace "worker finished status=$status"
 # A builtin timed read avoids spawning housekeeping children after publishing
 # completion: the supervisor must be able to identify real task descendants.
 wait_fifo=$NLZ_FOREGROUND_ARGS.wait
 mkfifo -m 600 -- "$wait_fifo" || exit 70
 exec {waitfd}<>"$wait_fifo" || exit 70
 rm -f -- "$wait_fifo" || exit 70
-publish foreground.done "$status" || exit 70
+publish foreground.done "$status" || {
+    trace 'publish done failed'
+    exit 70
+}
+trace 'published done'
 # The parent owns session cleanup and releases this anchor only after checking
 # for remaining session members. The guardian also handles launcher loss.
 while [[ ! -e $NLZ_FOREGROUND_RUN/foreground.release ]]; do
