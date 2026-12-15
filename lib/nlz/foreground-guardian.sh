@@ -25,7 +25,11 @@ publish() {
 # performs termination and determines whether it was complete.
 interrupted=0
 trap 'interrupted=1' INT
-trap 'interrupted=1' TERM HUP
+trap 'interrupted=1' TERM
+# HUP means the terminal is gone: no supervisor remains to report or stop the
+# session, and util-linux script may kill this shell moments later, so reap the
+# members from the handler instead of waiting for the next poll.
+trap 'stop_orphaned_session || :; exit 70' HUP
 command env --default-signal=INT -- NLZ_INTERNAL_FOREGROUND=1 /bin/bash --noprofile --norc \
     "$NLZ_FOREGROUND_ROOT/lib/nlz/worker.sh" "${args[@]}" \
     </dev/tty >"$NLZ_FOREGROUND_RUN/stdout.log" 2>"$NLZ_FOREGROUND_RUN/stderr.log" &
